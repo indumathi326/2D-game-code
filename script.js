@@ -42,28 +42,124 @@ function drawForge(time, targetCanvas = canvas, drawingContext = context) {
   drawingContext.fillRect(0, 0, width, height);
 
   drawBrickwork(width, height, drawingContext);
+  drawWallDecor(width, height, drawingContext);
+  drawRoomFloor(width, height, drawingContext);
   drawHood(width, height, drawingContext);
-  drawAnvil(width, height, drawingContext);
   drawCoalBed(width, height, heat, time, drawingContext);
+  drawBellows(width, height, drawingContext);
+  drawAnvil(width, height, drawingContext);
   drawSparks(width, height, time, drawingContext);
 }
 
 function drawBrickwork(width, height, drawingContext) {
-  drawingContext.strokeStyle = '#99908014';
-  drawingContext.lineWidth = 1;
-  const brickHeight = 38;
-  for (let row = 0; row < height * 0.62 / brickHeight; row += 1) {
-    const y = row * brickHeight + 12;
-    const offset = row % 2 ? -42 : 0;
+  const wallHeight = height * 0.66;
+  const brickHeight = Math.max(22, height * 0.075);
+  const brickWidth = Math.max(48, width * 0.085);
+  const mortar = drawingContext.createLinearGradient(0, 0, width, wallHeight);
+  mortar.addColorStop(0, '#443a32');
+  mortar.addColorStop(0.5, '#51443a');
+  mortar.addColorStop(1, '#302c27');
+  drawingContext.fillStyle = mortar;
+  drawingContext.fillRect(0, 0, width, wallHeight);
+
+  for (let row = 0; row < Math.ceil(wallHeight / brickHeight); row += 1) {
+    const y = row * brickHeight;
+    const offset = row % 2 ? -brickWidth / 2 : 0;
+    drawingContext.fillStyle = row % 2 ? '#5a493a' : '#604c3b';
+    drawingContext.fillRect(0, y + 1, width, brickHeight - 2);
+    drawingContext.strokeStyle = '#17171578';
+    drawingContext.lineWidth = 1;
     drawingContext.beginPath();
     drawingContext.moveTo(0, y);
     drawingContext.lineTo(width, y);
-    for (let x = offset; x < width; x += 84) {
-      drawingContext.moveTo(x, y - brickHeight);
-      drawingContext.lineTo(x, y);
+    for (let x = offset; x < width + brickWidth; x += brickWidth) {
+      drawingContext.moveTo(x, y);
+      drawingContext.lineTo(x, y + brickHeight);
     }
     drawingContext.stroke();
   }
+
+  const soot = drawingContext.createRadialGradient(width * 0.5, wallHeight * 0.53, 0, width * 0.5, wallHeight * 0.53, width * 0.48);
+  soot.addColorStop(0, '#10110f99');
+  soot.addColorStop(1, '#10110f00');
+  drawingContext.fillStyle = soot;
+  drawingContext.fillRect(0, 0, width, wallHeight);
+}
+
+function drawWallDecor(width, height, drawingContext) {
+  const wallHeight = height * 0.66;
+  const beam = drawingContext.createLinearGradient(0, 0, 0, wallHeight);
+  beam.addColorStop(0, '#211e1a');
+  beam.addColorStop(0.5, '#342920');
+  beam.addColorStop(1, '#1b1916');
+  drawingContext.fillStyle = beam;
+  drawingContext.fillRect(width * 0.035, 0, width * 0.025, wallHeight);
+  drawingContext.fillRect(width * 0.94, 0, width * 0.025, wallHeight);
+  drawingContext.fillRect(0, height * 0.12, width, Math.max(7, height * 0.018));
+  drawingContext.fillStyle = '#a67b4c55';
+  drawingContext.fillRect(width * 0.06, height * 0.14, width * 0.88, 2);
+
+  const toolsX = width * 0.82;
+  drawingContext.strokeStyle = '#171817';
+  drawingContext.lineWidth = Math.max(3, width * 0.006);
+  drawingContext.lineCap = 'round';
+  drawingContext.beginPath();
+  drawingContext.moveTo(toolsX, height * 0.2);
+  drawingContext.lineTo(toolsX - width * 0.04, height * 0.49);
+  drawingContext.moveTo(toolsX + width * 0.055, height * 0.2);
+  drawingContext.lineTo(toolsX + width * 0.075, height * 0.47);
+  drawingContext.stroke();
+  drawingContext.strokeStyle = '#9c8a70';
+  drawingContext.lineWidth = Math.max(1, width * 0.002);
+  drawingContext.beginPath();
+  drawingContext.moveTo(toolsX - width * 0.055, height * 0.49);
+  drawingContext.lineTo(toolsX - width * 0.04, height * 0.43);
+  drawingContext.lineTo(toolsX - width * 0.025, height * 0.49);
+  drawingContext.moveTo(toolsX + width * 0.06, height * 0.46);
+  drawingContext.lineTo(toolsX + width * 0.075, height * 0.4);
+  drawingContext.lineTo(toolsX + width * 0.09, height * 0.46);
+  drawingContext.stroke();
+  drawingContext.lineCap = 'butt';
+
+  for (const hookX of [toolsX, toolsX + width * 0.055]) {
+    drawingContext.fillStyle = '#c39a62';
+    drawingContext.beginPath();
+    drawingContext.arc(hookX, height * 0.19, Math.max(2, width * 0.004), 0, Math.PI * 2);
+    drawingContext.fill();
+  }
+}
+
+function drawRoomFloor(width, height, drawingContext) {
+  const horizon = height * 0.66;
+  const floor = drawingContext.createLinearGradient(0, horizon, 0, height);
+  floor.addColorStop(0, '#292521');
+  floor.addColorStop(0.24, '#211e1a');
+  floor.addColorStop(1, '#111210');
+  drawingContext.fillStyle = floor;
+  drawingContext.fillRect(0, horizon, width, height - horizon);
+
+  drawingContext.strokeStyle = '#a5845a24';
+  drawingContext.lineWidth = 1;
+  drawingContext.beginPath();
+  drawingContext.moveTo(0, horizon);
+  drawingContext.lineTo(width, horizon);
+  for (let index = -5; index <= 5; index += 1) {
+    drawingContext.moveTo(width * 0.5 + index * width * 0.045, horizon);
+    drawingContext.lineTo(width * 0.5 + index * width * 0.22, height);
+  }
+  for (let row = 1; row <= 4; row += 1) {
+    const progress = row / 5;
+    const y = horizon + (height - horizon) * progress * progress;
+    drawingContext.moveTo(0, y);
+    drawingContext.lineTo(width, y);
+  }
+  drawingContext.stroke();
+
+  const firelight = drawingContext.createRadialGradient(width * 0.5, height * 0.75, 0, width * 0.5, height * 0.75, width * 0.42);
+  firelight.addColorStop(0, '#f27b2919');
+  firelight.addColorStop(1, '#f27b2900');
+  drawingContext.fillStyle = firelight;
+  drawingContext.fillRect(0, horizon, width, height - horizon);
 }
 
 function drawHood(width, height, drawingContext) {
@@ -78,6 +174,134 @@ function drawHood(width, height, drawingContext) {
   drawingContext.fill();
   drawingContext.strokeStyle = '#8d79614a';
   drawingContext.stroke();
+
+  const furnaceBase = height * 0.77;
+  const furnaceTop = height * 0.39;
+  const furnaceWidth = width * 0.3;
+  const masonry = drawingContext.createLinearGradient(center - furnaceWidth, furnaceTop, center + furnaceWidth, furnaceBase);
+  masonry.addColorStop(0, '#4a382a');
+  masonry.addColorStop(0.5, '#79583d');
+  masonry.addColorStop(1, '#443428');
+  drawingContext.fillStyle = masonry;
+  drawingContext.strokeStyle = '#b28b5d';
+  drawingContext.lineWidth = 2;
+  drawingContext.beginPath();
+  drawingContext.moveTo(center - furnaceWidth, furnaceBase);
+  drawingContext.lineTo(center - furnaceWidth, furnaceTop + height * 0.1);
+  drawingContext.quadraticCurveTo(center, furnaceTop - height * 0.04, center + furnaceWidth, furnaceTop + height * 0.1);
+  drawingContext.lineTo(center + furnaceWidth, furnaceBase);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.stroke();
+
+  drawingContext.fillStyle = '#100f0e';
+  drawingContext.beginPath();
+  drawingContext.moveTo(center - furnaceWidth * 0.79, furnaceBase);
+  drawingContext.lineTo(center - furnaceWidth * 0.79, furnaceTop + height * 0.17);
+  drawingContext.quadraticCurveTo(center, furnaceTop + height * 0.035, center + furnaceWidth * 0.79, furnaceTop + height * 0.17);
+  drawingContext.lineTo(center + furnaceWidth * 0.79, furnaceBase);
+  drawingContext.closePath();
+  drawingContext.fill();
+
+  drawingContext.strokeStyle = '#c39a68a6';
+  drawingContext.lineWidth = 1;
+  for (let joint = -2; joint <= 2; joint += 1) {
+    const jointX = center + joint * furnaceWidth * 0.32;
+    drawingContext.beginPath();
+    drawingContext.moveTo(jointX, furnaceTop + height * 0.12);
+    drawingContext.lineTo(jointX, furnaceTop + height * 0.16);
+    drawingContext.stroke();
+  }
+}
+
+function drawBellows(width, height, drawingContext) {
+  const scale = clamp(width / 1000, 0.48, 1.12);
+  drawingContext.save();
+  drawingContext.translate(width * 0.17, height * 0.68);
+  drawingContext.scale(scale, scale);
+
+  drawingContext.fillStyle = '#100f0d';
+  drawingContext.beginPath();
+  drawingContext.ellipse(0, 24, 103, 13, 0, 0, Math.PI * 2);
+  drawingContext.fill();
+
+  const leather = drawingContext.createLinearGradient(-74, 0, 72, 0);
+  leather.addColorStop(0, '#4a3023');
+  leather.addColorStop(0.5, '#956344');
+  leather.addColorStop(1, '#38271e');
+  drawingContext.fillStyle = leather;
+  drawingContext.strokeStyle = '#bd9662';
+  drawingContext.lineWidth = 3;
+  drawingContext.beginPath();
+  drawingContext.moveTo(-78, -4);
+  drawingContext.lineTo(-62, -39);
+  drawingContext.quadraticCurveTo(0, -71, 63, -37);
+  drawingContext.lineTo(79, -4);
+  drawingContext.lineTo(62, 14);
+  drawingContext.lineTo(-62, 14);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.stroke();
+
+  drawingContext.strokeStyle = '#281c16';
+  drawingContext.lineWidth = 8;
+  for (let fold = -2; fold <= 2; fold += 1) {
+    const foldX = fold * 24;
+    drawingContext.beginPath();
+    drawingContext.moveTo(foldX - 8, -38 + Math.abs(fold) * 4);
+    drawingContext.quadraticCurveTo(foldX, -10, foldX + 8, 10);
+    drawingContext.stroke();
+  }
+
+  drawingContext.fillStyle = '#7a5737';
+  drawingContext.strokeStyle = '#c3a06c';
+  drawingContext.lineWidth = 4;
+  drawingContext.beginPath();
+  drawingContext.moveTo(-90, -8);
+  drawingContext.lineTo(-70, -53);
+  drawingContext.lineTo(-57, -49);
+  drawingContext.lineTo(-70, 8);
+  drawingContext.lineTo(-93, 8);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.stroke();
+  drawingContext.beginPath();
+  drawingContext.moveTo(90, -8);
+  drawingContext.lineTo(70, -53);
+  drawingContext.lineTo(57, -49);
+  drawingContext.lineTo(70, 8);
+  drawingContext.lineTo(93, 8);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.stroke();
+
+  drawingContext.strokeStyle = '#99764d';
+  drawingContext.lineWidth = 6;
+  drawingContext.beginPath();
+  drawingContext.moveTo(-78, -9);
+  drawingContext.lineTo(-122, 25);
+  drawingContext.lineTo(-71, 39);
+  drawingContext.moveTo(78, -9);
+  drawingContext.lineTo(122, 25);
+  drawingContext.lineTo(71, 39);
+  drawingContext.stroke();
+
+  drawingContext.fillStyle = '#a9a39a';
+  drawingContext.beginPath();
+  drawingContext.moveTo(79, -7);
+  drawingContext.lineTo(139, -15);
+  drawingContext.lineTo(143, -7);
+  drawingContext.lineTo(80, 2);
+  drawingContext.closePath();
+  drawingContext.fill();
+
+  drawingContext.fillStyle = '#e1b87a';
+  for (const rivetX of [-69, 69]) {
+    drawingContext.beginPath();
+    drawingContext.arc(rivetX, -1, 3, 0, Math.PI * 2);
+    drawingContext.fill();
+  }
+  drawingContext.restore();
 }
 
 function drawAnvil(width, height, drawingContext) {

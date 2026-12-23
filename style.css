@@ -69,8 +69,8 @@ button {
 
 .title-shade {
   background:
-    linear-gradient(90deg, #10110ff2 0%, #10110fce 32%, #10110f7a 66%, #10110fc9 100%),
-    linear-gradient(0deg, #0e0f0de8 0%, transparent 28%, #0d0e0d42 72%, #0d0e0d99 100%);
+    linear-gradient(90deg, #10110fdc 0%, #10110fb0 32%, #10110f52 66%, #10110f9c 100%),
+    linear-gradient(0deg, #0e0f0dc7 0%, transparent 28%, #0d0e0d30 72%, #0d0e0d80 100%);
 }
 
 .title-content {
