@@ -64,6 +64,17 @@
         </div>
       </div>
 
+      <div class="core-stability-panel">
+        <div class="core-stability-heading">
+          <span class="temperature-label">FRAGILE CORE STABILITY</span>
+          <strong id="core-stability-value">100%</strong>
+        </div>
+        <div class="core-stability-meter" id="core-stability-meter" role="meter" aria-label="Kiln core stability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <span class="core-stability-fill" id="core-stability-fill"></span>
+        </div>
+        <span class="core-stability-status" id="core-stability-status">CORES STABLE · HOLD 800–1,000°C</span>
+      </div>
+
       <div class="match-bar">
         <div class="match-target" aria-live="polite">
           <span class="temperature-label">LEVEL 1 · MATCH BOTH NODES</span>
@@ -78,6 +89,7 @@
             </div>
           </div>
           <span class="match-feedback" id="match-feedback" role="status">MATCH NODE 1 TO BEGIN</span>
+          <button class="retry-button" id="retry-button" type="button" hidden>Retry Level 1</button>
         </div>
         <div class="filament-choices" role="group" aria-label="Choose a filament color">
           <button class="filament-choice" data-filament="0" type="button" aria-label="Choose red filament, key 1" title="Red filament (1)">

@@ -9,6 +9,11 @@ const temperatureValue = document.querySelector('#temperature-value');
 const meterTemperature = document.querySelector('#meter-temperature');
 const kilnMeter = document.querySelector('#kiln-meter');
 const kilnMeterFill = document.querySelector('#kiln-meter-fill');
+const coreStabilityValue = document.querySelector('#core-stability-value');
+const coreStabilityMeter = document.querySelector('#core-stability-meter');
+const coreStabilityFill = document.querySelector('#core-stability-fill');
+const coreStabilityStatus = document.querySelector('#core-stability-status');
+const retryButton = document.querySelector('#retry-button');
 const heatStatus = document.querySelector('#heat-status');
 const statusMark = document.querySelector('#status-mark');
 const stokeButton = document.querySelector('#stoke-button');
@@ -37,6 +42,8 @@ const state = {
   targetFilaments: [2, 0],
   matchedNodes: [false, false],
   kilnRegulated: false,
+  coreStability: 100,
+  coresFailed: false,
   matchScore: 0,
   matchFeedback: 'MATCH NODE 1 TO BEGIN',
   matchResult: '',
@@ -77,6 +84,7 @@ function drawForge(time, targetCanvas = canvas, drawingContext = context) {
   drawHood(width, height, drawingContext);
   drawPyrometer(width, height, time, drawingContext);
   drawCoalBed(width, height, heat, time, drawingContext);
+  drawKilnCores(width, height, time, drawingContext);
   drawBellows(width, height, drawingContext);
   drawAnvil(width, height, drawingContext);
   drawBlacksmith(width, height, time, drawingContext);
@@ -461,13 +469,14 @@ function updateMatchDisplay() {
   filamentChoiceButtons.forEach((button, index) => {
     button.classList.toggle('is-selected', index === state.selectedFilament);
     button.setAttribute('aria-pressed', String(index === state.selectedFilament));
-    button.disabled = state.kilnRegulated;
+    button.disabled = state.kilnRegulated || state.coresFailed;
   });
-  stokeButton.disabled = state.kilnRegulated;
+  stokeButton.disabled = state.kilnRegulated || state.coresFailed || state.temperature >= MAX_KILN_TEMPERATURE;
+  retryButton.hidden = !state.coresFailed;
 }
 
 function selectFilament(index, focusButton = false) {
-  if (state.kilnRegulated) return;
+  if (state.kilnRegulated || state.coresFailed) return;
   state.selectedFilament = index;
   const nodeIndex = state.matchedNodes.findIndex((matched) => !matched);
   if (index === state.targetFilaments[nodeIndex]) {
@@ -841,6 +850,52 @@ function drawCoalBed(width, height, heat, time, drawingContext) {
   }
 }
 
+function drawKilnCores(width, height, time, drawingContext) {
+  const centerX = width * 0.5;
+  const centerY = height * 0.62;
+  const spacing = Math.min(width * 0.055, 48);
+  const integrity = state.coreStability / 100;
+  const pulse = 0.78 + Math.sin(time / 310) * 0.16;
+
+  drawingContext.save();
+  for (let index = 0; index < 3; index += 1) {
+    const x = centerX + (index - 1) * spacing;
+    const y = centerY + Math.sin(time / 520 + index * 1.7) * 2;
+    const radius = Math.max(5, Math.min(width * 0.012, 10));
+    const glowAlpha = state.coresFailed ? 0.08 : (0.24 + integrity * 0.48) * pulse;
+    const halo = drawingContext.createRadialGradient(x, y, 1, x, y, radius * 3.5);
+    halo.addColorStop(0, `rgba(255, 156, 70, ${glowAlpha})`);
+    halo.addColorStop(1, 'rgba(255, 75, 32, 0)');
+    drawingContext.fillStyle = halo;
+    drawingContext.beginPath();
+    drawingContext.arc(x, y, radius * 3.5, 0, Math.PI * 2);
+    drawingContext.fill();
+
+    drawingContext.fillStyle = state.coresFailed ? '#4b4b45' : `rgba(255, ${Math.round(102 + integrity * 95)}, ${Math.round(42 + integrity * 25)}, ${0.55 + integrity * 0.4})`;
+    drawingContext.strokeStyle = state.coresFailed ? '#77766d' : '#ffd18b';
+    drawingContext.lineWidth = 1.5;
+    drawingContext.beginPath();
+    drawingContext.moveTo(x, y - radius * 1.35);
+    drawingContext.lineTo(x + radius * 0.82, y - radius * 0.25);
+    drawingContext.lineTo(x + radius * 0.58, y + radius * 1.05);
+    drawingContext.lineTo(x, y + radius * 1.38);
+    drawingContext.lineTo(x - radius * 0.72, y + radius * 0.55);
+    drawingContext.lineTo(x - radius * 0.9, y - radius * 0.48);
+    drawingContext.closePath();
+    drawingContext.fill();
+    drawingContext.stroke();
+
+    drawingContext.strokeStyle = state.coresFailed ? '#251e1b' : '#fff0c4';
+    drawingContext.lineWidth = 1;
+    drawingContext.beginPath();
+    drawingContext.moveTo(x, y - radius * 0.8);
+    drawingContext.lineTo(x - radius * 0.12, y + radius * 0.15);
+    drawingContext.lineTo(x + radius * 0.28, y + radius * 0.72);
+    drawingContext.stroke();
+  }
+  drawingContext.restore();
+}
+
 function drawSparks(width, height, time, drawingContext) {
   if (time > state.stokeUntil && Math.random() < 0.08) {
     state.sparks.push({
@@ -872,6 +927,7 @@ function updateTemperature(delta, time) {
     state.temperature -= delta * 0.004;
   }
   state.temperature = clamp(state.temperature, MIN_KILN_TEMPERATURE, MAX_KILN_TEMPERATURE);
+  updateCoreStability(delta);
   const roundedTemperature = Math.round(state.temperature);
   temperatureValue.innerHTML = `${roundedTemperature}<span>°C</span>`;
   meterTemperature.textContent = `${roundedTemperature}°C`;
@@ -880,7 +936,9 @@ function updateTemperature(delta, time) {
   kilnMeterFill.style.width = `${((state.temperature - MIN_KILN_TEMPERATURE) / (MAX_KILN_TEMPERATURE - MIN_KILN_TEMPERATURE)) * 100}%`;
 
   const isTempering = state.temperature >= 800 && state.temperature <= 1000;
-  heatStatus.textContent = state.kilnRegulated
+  heatStatus.textContent = state.coresFailed
+    ? 'FRAGILE CORES LOST'
+    : state.kilnRegulated
     ? 'KILN ZONE REGULATED'
     : state.temperature >= 1040 ? 'OVERHEAT GUARD'
     : state.pyrometerActive
@@ -892,7 +950,75 @@ function updateTemperature(delta, time) {
   kilnMeterFill.classList.toggle('is-working', isTempering || state.kilnRegulated);
   kilnMeterFill.classList.toggle('is-warning', state.temperature > 1000 && state.temperature < 1040);
   kilnMeterFill.classList.toggle('is-overheat', state.temperature >= 1040 && !state.kilnRegulated);
-  stokeButton.disabled = state.kilnRegulated || state.temperature >= MAX_KILN_TEMPERATURE;
+  stokeButton.disabled = state.kilnRegulated || state.coresFailed || state.temperature >= MAX_KILN_TEMPERATURE;
+}
+
+function updateCoreStability(delta) {
+  if (state.coresFailed) return;
+
+  const elapsed = Math.min(delta, 50) / 1000;
+  let rate;
+  if (state.temperature < 800) {
+    rate = -(2 + (800 - state.temperature) / 100);
+  } else if (state.temperature > 1000) {
+    rate = state.temperature >= 1040 ? -24 : -(7 + (state.temperature - 1000) * 0.24);
+  } else {
+    rate = 4.5;
+  }
+
+  state.coreStability = clamp(state.coreStability + rate * elapsed, 0, 100);
+  const roundedStability = Math.round(state.coreStability);
+  coreStabilityValue.textContent = `${roundedStability}%`;
+  coreStabilityMeter.setAttribute('aria-valuenow', String(roundedStability));
+  coreStabilityMeter.setAttribute('aria-valuetext', `${roundedStability}% core stability`);
+  coreStabilityFill.style.width = `${state.coreStability}%`;
+  coreStabilityFill.classList.toggle('is-warning', state.coreStability <= 55 && state.coreStability > 25);
+  coreStabilityFill.classList.toggle('is-critical', state.coreStability <= 25);
+
+  if (state.coresFailed) {
+    coreStabilityStatus.textContent = 'CORE FAILURE · RETRY TO RESTART';
+  } else if (state.coreStability <= 25) {
+    coreStabilityStatus.textContent = 'CRITICAL · RESTORE SAFE HEAT NOW';
+  } else if (state.temperature > 1000) {
+    coreStabilityStatus.textContent = 'OVERHEATING · CORES FRACTURING';
+  } else if (state.temperature < 800) {
+    coreStabilityStatus.textContent = 'TOO COLD · CORES LOSING STABILITY';
+  } else {
+    coreStabilityStatus.textContent = state.kilnRegulated
+      ? 'CORES STABLE · REGULATION HOLDING'
+      : 'CORES STABLE · HOLD 800–1,000°C';
+  }
+  coreStabilityStatus.classList.toggle('is-critical', state.coreStability <= 25);
+
+  if (state.coreStability === 0 && !state.coresFailed) {
+    state.coresFailed = true;
+    state.player.keys.clear();
+    state.matchResult = 'incorrect';
+    state.matchFeedback = 'CORES FRACTURED · RETRY LEVEL 1';
+    coreStabilityStatus.textContent = 'CORE FAILURE · RETRY TO RESTART';
+    coreStabilityStatus.classList.add('is-critical');
+    updateMatchDisplay();
+  }
+  statusMark.classList.toggle('is-core-failed', state.coresFailed);
+}
+
+function retryLevel() {
+  state.temperature = 680;
+  state.stokeUntil = 0;
+  state.lastTime = 0;
+  state.pyrometerActive = false;
+  state.matchedNodes = [false, false];
+  state.kilnRegulated = false;
+  state.coresFailed = false;
+  state.coreStability = 100;
+  state.matchScore = 0;
+  state.matchFeedback = 'MATCH NODE 1 TO BEGIN';
+  state.matchResult = '';
+  state.player.x = 0.77;
+  state.player.y = 0.93;
+  state.player.keys.clear();
+  updateMatchDisplay();
+  updateCoreStability(0);
 }
 
 function playerCollides(x, y, width, height, radius) {
@@ -1060,6 +1186,8 @@ window.addEventListener('resize', () => {
 document.querySelector('#year').textContent = new Date().getFullYear();
 
 startButton.addEventListener('click', startGame);
+retryButton.addEventListener('click', retryLevel);
 updateMatchDisplay();
+updateCoreStability(0);
 resizeCanvas(titleCanvas, titleContext);
 window.requestAnimationFrame(titleLoop);

@@ -308,6 +308,11 @@ h1 span {
   box-shadow: 0 0 14px #ff5a43;
 }
 
+.status-mark.is-core-failed {
+  background: #e94139;
+  box-shadow: 0 0 16px #e94139;
+}
+
 .kiln-meter-panel {
   padding: 9px 18px 10px;
   border-bottom: 1px solid #383c39;
@@ -392,6 +397,86 @@ h1 span {
 .kiln-meter-legend span:nth-child(2) {
   color: #9fb18a;
   text-align: center;
+}
+
+.core-stability-panel {
+  padding: 8px 18px 9px;
+  border-bottom: 1px solid #383c39;
+  background: #191c1a;
+}
+
+.core-stability-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.core-stability-heading strong {
+  color: #a7ce91;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.core-stability-meter {
+  height: 6px;
+  margin: 6px 0 4px;
+  overflow: hidden;
+  border: 1px solid #454943;
+  background: #0d100f;
+}
+
+.core-stability-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #6eaa70, #b1cf7e);
+  transition: width 180ms linear, background 180ms ease;
+}
+
+.core-stability-fill.is-warning {
+  background: linear-gradient(90deg, #d29743, #ebba54);
+}
+
+.core-stability-fill.is-critical {
+  background: linear-gradient(90deg, #b23531, #fa6550);
+  animation: core-warning 700ms ease-in-out infinite alternate;
+}
+
+.core-stability-status {
+  display: block;
+  color: #9cb18f;
+  font-family: 'DM Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.055em;
+}
+
+.core-stability-status.is-critical {
+  color: #ff8069;
+}
+
+.retry-button {
+  width: fit-content;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #bd6652;
+  border-radius: 2px;
+  color: #ffe1cf;
+  background: #582b24;
+  cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.retry-button:hover {
+  background: #753a2d;
+}
+
+.retry-button:focus-visible {
+  outline: 2px solid var(--ember-bright);
+  outline-offset: 2px;
 }
 
 .match-bar {
@@ -660,6 +745,11 @@ h1 span {
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes core-warning {
+  from { opacity: 0.68; }
+  to { opacity: 1; }
+}
+
 @media (max-width: 520px) {
   .title-content {
     width: min(100% - 40px, 1020px);
@@ -704,6 +794,11 @@ h1 span {
   }
 
   .kiln-meter-panel {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .core-stability-panel {
     padding-right: 12px;
     padding-left: 12px;
   }
