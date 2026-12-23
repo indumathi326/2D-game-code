@@ -47,6 +47,31 @@
         </div>
       </div>
 
+      <div class="match-bar">
+        <div class="match-target" aria-live="polite">
+          <span class="temperature-label">REQUIRED FILAMENT</span>
+          <div class="match-target-line">
+            <span class="target-color-mark" id="target-color-mark" aria-hidden="true"></span>
+            <strong id="target-color">YELLOW</strong>
+          </div>
+          <span class="match-feedback" id="match-feedback" role="status">MATCH THE TARGET</span>
+        </div>
+        <div class="filament-choices" role="group" aria-label="Choose a filament color">
+          <button class="filament-choice" data-filament="0" type="button" aria-label="Choose red filament, key 1" title="Red filament (1)">
+            <span class="filament-swatch is-red" aria-hidden="true"></span><kbd>1</kbd>
+          </button>
+          <button class="filament-choice" data-filament="1" type="button" aria-label="Choose blue filament, key 2" title="Blue filament (2)">
+            <span class="filament-swatch is-blue" aria-hidden="true"></span><kbd>2</kbd>
+          </button>
+          <button class="filament-choice" data-filament="2" type="button" aria-label="Choose yellow filament, key 3" title="Yellow filament (3)">
+            <span class="filament-swatch is-yellow" aria-hidden="true"></span><kbd>3</kbd>
+          </button>
+          <button class="filament-choice" data-filament="3" type="button" aria-label="Choose green filament, key 4" title="Green filament (4)">
+            <span class="filament-swatch is-green" aria-hidden="true"></span><kbd>4</kbd>
+          </button>
+        </div>
+      </div>
+
       <div class="canvas-frame">
         <canvas id="forge-canvas" aria-label="Animated blacksmith forge with glowing coals">
           Your browser does not support the HTML canvas element.

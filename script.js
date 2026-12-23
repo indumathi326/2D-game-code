@@ -9,6 +9,10 @@ const temperatureValue = document.querySelector('#temperature-value');
 const heatStatus = document.querySelector('#heat-status');
 const statusMark = document.querySelector('#status-mark');
 const stokeButton = document.querySelector('#stoke-button');
+const targetColor = document.querySelector('#target-color');
+const targetColorMark = document.querySelector('#target-color-mark');
+const matchFeedback = document.querySelector('#match-feedback');
+const filamentChoiceButtons = [...document.querySelectorAll('.filament-choice')];
 const pyrometerFilaments = [
   { name: 'RED', color: '#ff463d', glow: '#ff2d22' },
   { name: 'BLUE', color: '#52bdff', glow: '#188fff' },
@@ -24,6 +28,10 @@ const state = {
   gameStarted: false,
   pyrometerActive: false,
   selectedFilament: 0,
+  targetFilament: 2,
+  matchScore: 0,
+  matchFeedback: 'MATCH THE TARGET',
+  matchResult: '',
   player: {
     x: 0.77,
     y: 0.93,
@@ -427,6 +435,40 @@ function getFilamentAt(x, y, width, height) {
 
 function togglePyrometer() {
   state.pyrometerActive = !state.pyrometerActive;
+}
+
+function updateMatchDisplay() {
+  const target = pyrometerFilaments[state.targetFilament];
+  targetColor.textContent = target.name;
+  targetColorMark.style.setProperty('--filament-color', target.color);
+  targetColorMark.style.setProperty('--filament-glow', target.glow);
+  matchFeedback.textContent = state.matchFeedback;
+  matchFeedback.classList.toggle('is-correct', state.matchResult === 'correct');
+  matchFeedback.classList.toggle('is-incorrect', state.matchResult === 'incorrect');
+  filamentChoiceButtons.forEach((button, index) => {
+    button.classList.toggle('is-selected', index === state.selectedFilament);
+    button.setAttribute('aria-pressed', String(index === state.selectedFilament));
+  });
+}
+
+function selectFilament(index, focusButton = false) {
+  state.selectedFilament = index;
+  if (index === state.targetFilament) {
+    state.matchScore += 1;
+    state.matchResult = 'correct';
+    state.matchFeedback = `MATCH CONFIRMED · ${String(state.matchScore).padStart(2, '0')}`;
+    state.targetFilament = (state.targetFilament + 1) % pyrometerFilaments.length;
+  } else {
+    state.matchResult = 'incorrect';
+    state.matchFeedback = `WRONG COLOR · NEED ${pyrometerFilaments[state.targetFilament].name}`;
+  }
+  updateMatchDisplay();
+  if (focusButton) {
+    filamentChoiceButtons[index].focus({ preventScroll: true });
+  } else if (document.activeElement?.classList.contains('filament-choice')
+    && Number(document.activeElement.dataset.filament) !== index) {
+    document.activeElement.blur();
+  }
 }
 
 function drawBellows(width, height, drawingContext) {
@@ -919,7 +961,7 @@ stokeButton.addEventListener('click', stokeFire);
 const movementCodes = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
 window.addEventListener('keydown', (event) => {
   if (state.gameStarted && !event.repeat && /^Digit[1-4]$/.test(event.code)) {
-    state.selectedFilament = Number(event.code.slice(-1)) - 1;
+    selectFilament(Number(event.code.slice(-1)) - 1, true);
   }
   if (state.gameStarted && event.code === 'KeyE' && !event.repeat && isPlayerNearPyrometer(canvas.clientWidth, canvas.clientHeight)) {
     event.preventDefault();
@@ -942,10 +984,15 @@ canvas.addEventListener('click', (event) => {
   const layout = getPyrometerLayout(bounds.width, bounds.height);
   const selected = getFilamentAt(x, y, bounds.width, bounds.height);
   if (selected !== -1) {
-    state.selectedFilament = selected;
+    selectFilament(selected);
   } else if (Math.abs(x - layout.x) <= 70 * layout.scale && Math.abs(y - layout.y) <= 92 * layout.scale) {
     togglePyrometer();
   }
+});
+filamentChoiceButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    selectFilament(Number(button.dataset.filament));
+  });
 });
 canvas.addEventListener('pointermove', (event) => {
   if (!state.gameStarted) return;
@@ -974,5 +1021,6 @@ window.addEventListener('resize', () => {
 document.querySelector('#year').textContent = new Date().getFullYear();
 
 startButton.addEventListener('click', startGame);
+updateMatchDisplay();
 resizeCanvas(titleCanvas, titleContext);
 window.requestAnimationFrame(titleLoop);
