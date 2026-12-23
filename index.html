@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171817">
+  <title>Ember Pyrometer</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="game-shell" aria-labelledby="game-title">
+    <header class="masthead">
+      <p class="eyebrow">THE NIGHT SHIFT · FOUNDRY NO. 08</p>
+      <h1 id="game-title">Ember <span>Pyrometer</span></h1>
+      <p class="subtitle">Read the fire. Shape the steel.</p>
+    </header>
+
+    <section class="forge-panel" aria-label="Forge game">
+      <div class="panel-topline">
+        <div class="temperature" aria-live="polite">
+          <span class="temperature-label">FIRE TEMPERATURE</span>
+          <strong id="temperature-value">680<span>°C</span></strong>
+        </div>
+        <div class="heat-status">
+          <span class="status-mark" id="status-mark"></span>
+          <span id="heat-status">BANKED COALS</span>
+        </div>
+      </div>
+
+      <div class="canvas-frame">
+        <canvas id="forge-canvas" aria-label="Animated blacksmith forge with glowing coals">
+          Your browser does not support the HTML canvas element.
+        </canvas>
+        <div class="canvas-caption" aria-hidden="true">
+          <span>THE FORGE</span>
+          <span>EST. 1894</span>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="target-readout">
+          <span class="temperature-label">TEMPERING RANGE</span>
+          <strong>800—1,000°C</strong>
+        </div>
+        <button class="stoke-button" id="stoke-button" type="button">
+          <span class="button-icon" aria-hidden="true">↗</span>
+          Stoke the fire
+          <span class="key-hint">SPACE</span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>KEEP THE HEAT STEADY</span>
+      <span class="footer-rule" aria-hidden="true"></span>
+      <span>EMBER PYROMETER <span id="year"></span></span>
+    </footer>
+  </main>
+</body>
+</html>
