@@ -49,12 +49,18 @@
 
       <div class="match-bar">
         <div class="match-target" aria-live="polite">
-          <span class="temperature-label">REQUIRED FILAMENT</span>
-          <div class="match-target-line">
-            <span class="target-color-mark" id="target-color-mark" aria-hidden="true"></span>
-            <strong id="target-color">YELLOW</strong>
+          <span class="temperature-label">LEVEL 1 · MATCH BOTH NODES</span>
+          <div class="target-nodes">
+            <div class="target-node is-current" id="target-node-1">
+              <span class="target-node-label">NODE 1</span>
+              <span class="target-node-value"><span class="target-color-mark" id="target-color-mark-1" aria-hidden="true"></span><strong id="target-color-1">YELLOW</strong></span>
+            </div>
+            <div class="target-node" id="target-node-2">
+              <span class="target-node-label">NODE 2</span>
+              <span class="target-node-value"><span class="target-color-mark" id="target-color-mark-2" aria-hidden="true"></span><strong id="target-color-2">RED</strong></span>
+            </div>
           </div>
-          <span class="match-feedback" id="match-feedback" role="status">MATCH THE TARGET</span>
+          <span class="match-feedback" id="match-feedback" role="status">MATCH NODE 1 TO BEGIN</span>
         </div>
         <div class="filament-choices" role="group" aria-label="Choose a filament color">
           <button class="filament-choice" data-filament="0" type="button" aria-label="Choose red filament, key 1" title="Red filament (1)">
@@ -85,7 +91,7 @@
       <div class="controls-row">
         <div class="target-readout">
           <span class="temperature-label">TEMPERING RANGE</span>
-          <strong>800—1,000°C</strong>
+          <strong id="kiln-range">800—1,000°C</strong>
         </div>
         <button class="stoke-button" id="stoke-button" type="button">
           <span class="button-icon" aria-hidden="true">↗</span>

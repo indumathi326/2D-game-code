@@ -9,10 +9,11 @@ const temperatureValue = document.querySelector('#temperature-value');
 const heatStatus = document.querySelector('#heat-status');
 const statusMark = document.querySelector('#status-mark');
 const stokeButton = document.querySelector('#stoke-button');
-const targetColor = document.querySelector('#target-color');
-const targetColorMark = document.querySelector('#target-color-mark');
 const matchFeedback = document.querySelector('#match-feedback');
 const filamentChoiceButtons = [...document.querySelectorAll('.filament-choice')];
+const targetNodeElements = [document.querySelector('#target-node-1'), document.querySelector('#target-node-2')];
+const targetColorElements = [document.querySelector('#target-color-1'), document.querySelector('#target-color-2')];
+const targetColorMarks = [document.querySelector('#target-color-mark-1'), document.querySelector('#target-color-mark-2')];
 const pyrometerFilaments = [
   { name: 'RED', color: '#ff463d', glow: '#ff2d22' },
   { name: 'BLUE', color: '#52bdff', glow: '#188fff' },
@@ -28,9 +29,11 @@ const state = {
   gameStarted: false,
   pyrometerActive: false,
   selectedFilament: 0,
-  targetFilament: 2,
+  targetFilaments: [2, 0],
+  matchedNodes: [false, false],
+  kilnRegulated: false,
   matchScore: 0,
-  matchFeedback: 'MATCH THE TARGET',
+  matchFeedback: 'MATCH NODE 1 TO BEGIN',
   matchResult: '',
   player: {
     x: 0.77,
@@ -438,29 +441,42 @@ function togglePyrometer() {
 }
 
 function updateMatchDisplay() {
-  const target = pyrometerFilaments[state.targetFilament];
-  targetColor.textContent = target.name;
-  targetColorMark.style.setProperty('--filament-color', target.color);
-  targetColorMark.style.setProperty('--filament-glow', target.glow);
+  const currentNode = state.matchedNodes.findIndex((matched) => !matched);
+  state.targetFilaments.forEach((filamentIndex, index) => {
+    const target = pyrometerFilaments[filamentIndex];
+    targetColorElements[index].textContent = target.name;
+    targetColorMarks[index].style.setProperty('--filament-color', target.color);
+    targetColorMarks[index].style.setProperty('--filament-glow', target.glow);
+    targetNodeElements[index].classList.toggle('is-current', index === currentNode && !state.kilnRegulated);
+    targetNodeElements[index].classList.toggle('is-matched', state.matchedNodes[index]);
+  });
   matchFeedback.textContent = state.matchFeedback;
   matchFeedback.classList.toggle('is-correct', state.matchResult === 'correct');
   matchFeedback.classList.toggle('is-incorrect', state.matchResult === 'incorrect');
   filamentChoiceButtons.forEach((button, index) => {
     button.classList.toggle('is-selected', index === state.selectedFilament);
     button.setAttribute('aria-pressed', String(index === state.selectedFilament));
+    button.disabled = state.kilnRegulated;
   });
+  stokeButton.disabled = state.kilnRegulated;
 }
 
 function selectFilament(index, focusButton = false) {
+  if (state.kilnRegulated) return;
   state.selectedFilament = index;
-  if (index === state.targetFilament) {
+  const nodeIndex = state.matchedNodes.findIndex((matched) => !matched);
+  if (index === state.targetFilaments[nodeIndex]) {
+    state.matchedNodes[nodeIndex] = true;
     state.matchScore += 1;
     state.matchResult = 'correct';
-    state.matchFeedback = `MATCH CONFIRMED · ${String(state.matchScore).padStart(2, '0')}`;
-    state.targetFilament = (state.targetFilament + 1) % pyrometerFilaments.length;
+    state.kilnRegulated = state.matchedNodes.every(Boolean);
+    state.matchFeedback = state.kilnRegulated
+      ? 'KILN ZONE REGULATED · LEVEL 1 CLEAR'
+      : `NODE ${nodeIndex + 1} LOCKED · ${state.matchScore}/2`;
+    if (state.kilnRegulated) state.pyrometerActive = true;
   } else {
     state.matchResult = 'incorrect';
-    state.matchFeedback = `WRONG COLOR · NEED ${pyrometerFilaments[state.targetFilament].name}`;
+    state.matchFeedback = `NODE ${nodeIndex + 1} MISALIGNED · NEED ${pyrometerFilaments[state.targetFilaments[nodeIndex]].name}`;
   }
   updateMatchDisplay();
   if (focusButton) {
@@ -841,7 +857,9 @@ function drawSparks(width, height, time, drawingContext) {
 }
 
 function updateTemperature(delta, time) {
-  if (time < state.stokeUntil) {
+  if (state.kilnRegulated) {
+    state.temperature += (900 - state.temperature) * Math.min(delta / 1800, 1);
+  } else if (time < state.stokeUntil) {
     state.temperature += delta * 0.025;
   } else {
     state.temperature -= delta * 0.004;
@@ -850,7 +868,9 @@ function updateTemperature(delta, time) {
   temperatureValue.innerHTML = `${Math.round(state.temperature)}<span>°C</span>`;
 
   const isTempering = state.temperature >= 800 && state.temperature <= 1000;
-  heatStatus.textContent = state.pyrometerActive
+  heatStatus.textContent = state.kilnRegulated
+    ? 'KILN ZONE REGULATED'
+    : state.pyrometerActive
     ? `${pyrometerFilaments[state.selectedFilament].name} · ${Math.round(state.temperature)}°C`
     : isTempering ? 'TEMPERING RANGE' : state.temperature > 1000 ? 'TOO HOT' : 'BANKED COALS';
   statusMark.classList.toggle('is-tempering', isTempering);
