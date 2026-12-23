@@ -16,6 +16,7 @@ const state = {
   stokeUntil: 0,
   sparks: [],
   gameStarted: false,
+  pyrometerActive: false,
   player: {
     x: 0.77,
     y: 0.93,
@@ -51,6 +52,7 @@ function drawForge(time, targetCanvas = canvas, drawingContext = context) {
   drawWallDecor(width, height, drawingContext);
   drawRoomFloor(width, height, drawingContext);
   drawHood(width, height, drawingContext);
+  drawPyrometer(width, height, time, drawingContext);
   drawCoalBed(width, height, heat, time, drawingContext);
   drawBellows(width, height, drawingContext);
   drawAnvil(width, height, drawingContext);
@@ -219,6 +221,169 @@ function drawHood(width, height, drawingContext) {
     drawingContext.lineTo(jointX, furnaceTop + height * 0.16);
     drawingContext.stroke();
   }
+}
+
+function getPyrometerLayout(width, height) {
+  return {
+    x: width * 0.875,
+    y: height * 0.53,
+    scale: clamp(height / 480, 0.52, 1.25),
+  };
+}
+
+function drawPyrometer(width, height, time, drawingContext) {
+  const { x, y, scale } = getPyrometerLayout(width, height);
+  const heat = clamp((state.temperature - 350) / 900, 0, 1);
+  const active = state.pyrometerActive;
+  const pulse = 0.72 + Math.sin(time / 190) * 0.18;
+  const frameWidth = 112 * scale;
+  const frameHeight = 158 * scale;
+
+  drawingContext.save();
+  drawingContext.translate(x, y);
+
+  drawingContext.strokeStyle = '#101211';
+  drawingContext.lineWidth = 8 * scale;
+  drawingContext.beginPath();
+  drawingContext.moveTo(-frameWidth * 0.34, -frameHeight * 0.34);
+  drawingContext.lineTo(-frameWidth * 1.02, -frameHeight * 0.48);
+  drawingContext.moveTo(-frameWidth * 0.34, frameHeight * 0.34);
+  drawingContext.lineTo(-frameWidth * 1.04, frameHeight * 0.48);
+  drawingContext.stroke();
+
+  const iron = drawingContext.createLinearGradient(-frameWidth / 2, 0, frameWidth / 2, 0);
+  iron.addColorStop(0, '#343b3d');
+  iron.addColorStop(0.22, '#a5a69b');
+  iron.addColorStop(0.46, '#4c5555');
+  iron.addColorStop(0.72, '#262d2e');
+  iron.addColorStop(1, '#80837b');
+  drawingContext.fillStyle = '#121514';
+  drawingContext.fillRect(-frameWidth / 2 - 3 * scale, -frameHeight / 2 - 3 * scale, frameWidth + 6 * scale, frameHeight + 6 * scale);
+  drawingContext.fillStyle = iron;
+  drawingContext.fillRect(-frameWidth / 2, -frameHeight / 2, frameWidth, frameHeight);
+
+  drawingContext.fillStyle = '#191e1e';
+  drawingContext.fillRect(-frameWidth / 2 + 7 * scale, -frameHeight / 2 + 7 * scale, frameWidth - 14 * scale, frameHeight - 14 * scale);
+  drawingContext.strokeStyle = '#c1b89b';
+  drawingContext.lineWidth = 1.5 * scale;
+  drawingContext.strokeRect(-frameWidth / 2 + 9 * scale, -frameHeight / 2 + 9 * scale, frameWidth - 18 * scale, frameHeight - 18 * scale);
+
+  const glass = drawingContext.createLinearGradient(0, -frameHeight * 0.4, 0, frameHeight * 0.15);
+  glass.addColorStop(0, '#101817');
+  glass.addColorStop(0.5, '#25302c');
+  glass.addColorStop(1, '#111615');
+  drawingContext.fillStyle = glass;
+  drawingContext.fillRect(-frameWidth * 0.31, -frameHeight * 0.39, frameWidth * 0.62, frameHeight * 0.46);
+
+  drawingContext.strokeStyle = '#a7a99d';
+  drawingContext.lineWidth = 2 * scale;
+  drawingContext.strokeRect(-frameWidth * 0.31, -frameHeight * 0.39, frameWidth * 0.62, frameHeight * 0.46);
+
+  const nodeXs = [-frameWidth * 0.19, 0, frameWidth * 0.19];
+  nodeXs.forEach((nodeX, index) => {
+    const nodeHeat = clamp(heat * 0.76 + 0.18 + Math.sin(time / 240 + index * 1.8) * 0.1, 0.06, 1);
+    const alpha = (active ? 0.8 : 0.42) + nodeHeat * 0.18;
+    drawingContext.fillStyle = `rgba(255, 102, 38, ${alpha * pulse})`;
+    drawingContext.shadowColor = '#ff6328';
+    drawingContext.shadowBlur = (active ? 22 : 13) * scale * nodeHeat;
+    drawingContext.beginPath();
+    drawingContext.arc(nodeX, -frameHeight * 0.18, (5 + nodeHeat * 2) * scale, 0, Math.PI * 2);
+    drawingContext.fill();
+    drawingContext.shadowBlur = 0;
+    drawingContext.fillStyle = '#ffd186';
+    drawingContext.beginPath();
+    drawingContext.arc(nodeX - scale, -frameHeight * 0.18 - scale, 1.8 * scale, 0, Math.PI * 2);
+    drawingContext.fill();
+  });
+
+  drawingContext.fillStyle = '#2a2d2b';
+  drawingContext.fillRect(-frameWidth * 0.39, -frameHeight * 0.01, frameWidth * 0.78, frameHeight * 0.11);
+  drawingContext.fillStyle = active ? '#e4a25d' : '#8b8a7b';
+  drawingContext.font = `bold ${8 * scale}px 'DM Mono', monospace`;
+  drawingContext.textAlign = 'center';
+  drawingContext.textBaseline = 'middle';
+  drawingContext.fillText(active ? 'LIVE READING' : 'CINDER / °C', 0, frameHeight * 0.045);
+
+  const dialY = frameHeight * 0.28;
+  const dialRadius = 23 * scale;
+  drawingContext.fillStyle = '#080a09';
+  drawingContext.beginPath();
+  drawingContext.arc(0, dialY, dialRadius + 3 * scale, 0, Math.PI * 2);
+  drawingContext.fill();
+  drawingContext.fillStyle = '#343a39';
+  drawingContext.beginPath();
+  drawingContext.arc(0, dialY, dialRadius, 0, Math.PI * 2);
+  drawingContext.fill();
+  drawingContext.strokeStyle = '#c2b89e';
+  drawingContext.lineWidth = 1.3 * scale;
+  drawingContext.beginPath();
+  drawingContext.arc(0, dialY, dialRadius - 3 * scale, Math.PI * 1.12, Math.PI * 1.88);
+  drawingContext.stroke();
+
+  for (let tick = 0; tick <= 6; tick += 1) {
+    const angle = Math.PI * 1.12 + tick * (Math.PI * 0.76 / 6);
+    drawingContext.strokeStyle = tick <= Math.round(heat * 6) ? '#f5a45d' : '#9ca098';
+    drawingContext.lineWidth = 1.4 * scale;
+    drawingContext.beginPath();
+    drawingContext.moveTo(Math.cos(angle) * dialRadius * 0.69, dialY + Math.sin(angle) * dialRadius * 0.69);
+    drawingContext.lineTo(Math.cos(angle) * dialRadius * 0.86, dialY + Math.sin(angle) * dialRadius * 0.86);
+    drawingContext.stroke();
+  }
+
+  const needleAngle = Math.PI * 1.12 + heat * Math.PI * 0.76;
+  drawingContext.strokeStyle = '#ffb66d';
+  drawingContext.lineWidth = 2 * scale;
+  drawingContext.beginPath();
+  drawingContext.moveTo(0, dialY);
+  drawingContext.lineTo(Math.cos(needleAngle) * dialRadius * 0.66, dialY + Math.sin(needleAngle) * dialRadius * 0.66);
+  drawingContext.stroke();
+  drawingContext.fillStyle = '#e2d7bc';
+  drawingContext.beginPath();
+  drawingContext.arc(0, dialY, 2.6 * scale, 0, Math.PI * 2);
+  drawingContext.fill();
+
+  if (active) {
+    const scanY = -frameHeight * 0.35 + ((time / 500) % 1) * frameHeight * 0.37;
+    drawingContext.fillStyle = '#ffb56355';
+    drawingContext.fillRect(-frameWidth * 0.29, scanY, frameWidth * 0.58, 2 * scale);
+  }
+
+  for (const bolt of [
+    [-frameWidth * 0.39, -frameHeight * 0.43],
+    [frameWidth * 0.39, -frameHeight * 0.43],
+    [-frameWidth * 0.39, frameHeight * 0.43],
+    [frameWidth * 0.39, frameHeight * 0.43],
+  ]) {
+    drawingContext.fillStyle = '#d0c5a6';
+    drawingContext.beginPath();
+    drawingContext.arc(bolt[0], bolt[1], 2.6 * scale, 0, Math.PI * 2);
+    drawingContext.fill();
+    drawingContext.strokeStyle = '#444b49';
+    drawingContext.lineWidth = 1 * scale;
+    drawingContext.beginPath();
+    drawingContext.moveTo(bolt[0] - scale, bolt[1]);
+    drawingContext.lineTo(bolt[0] + scale, bolt[1]);
+    drawingContext.stroke();
+  }
+
+  if (state.gameStarted && isPlayerNearPyrometer(width, height)) {
+    drawingContext.fillStyle = '#f3d5ae';
+    drawingContext.font = `bold ${9 * scale}px 'DM Mono', monospace`;
+    drawingContext.fillText(active ? 'E · RELEASE' : 'E · READ', 0, frameHeight * 0.63);
+  }
+
+  drawingContext.restore();
+}
+
+function isPlayerNearPyrometer(width, height) {
+  const { x, y, scale } = getPyrometerLayout(width, height);
+  const playerX = state.player.x * width;
+  const playerY = state.player.y * height;
+  return Math.hypot(playerX - x, playerY - y) <= 142 * scale;
+}
+
+function togglePyrometer() {
+  state.pyrometerActive = !state.pyrometerActive;
 }
 
 function drawBellows(width, height, drawingContext) {
@@ -600,8 +765,11 @@ function updateTemperature(delta, time) {
   temperatureValue.innerHTML = `${Math.round(state.temperature)}<span>°C</span>`;
 
   const isTempering = state.temperature >= 800 && state.temperature <= 1000;
-  heatStatus.textContent = isTempering ? 'TEMPERING RANGE' : state.temperature > 1000 ? 'TOO HOT' : 'BANKED COALS';
+  heatStatus.textContent = state.pyrometerActive
+    ? `PYROMETER · ${Math.round(state.temperature)}°C`
+    : isTempering ? 'TEMPERING RANGE' : state.temperature > 1000 ? 'TOO HOT' : 'BANKED COALS';
   statusMark.classList.toggle('is-tempering', isTempering);
+  statusMark.classList.toggle('is-reading', state.pyrometerActive);
 }
 
 function playerCollides(x, y, width, height, radius) {
@@ -707,6 +875,10 @@ function stokeFire() {
 stokeButton.addEventListener('click', stokeFire);
 const movementCodes = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
 window.addEventListener('keydown', (event) => {
+  if (state.gameStarted && event.code === 'KeyE' && !event.repeat && isPlayerNearPyrometer(canvas.clientWidth, canvas.clientHeight)) {
+    event.preventDefault();
+    togglePyrometer();
+  }
   if (state.gameStarted && movementCodes.has(event.code)) {
     event.preventDefault();
     state.player.keys.add(event.code);
@@ -715,6 +887,29 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     stokeFire();
   }
+});
+canvas.addEventListener('click', (event) => {
+  if (!state.gameStarted) return;
+  const bounds = canvas.getBoundingClientRect();
+  const x = event.clientX - bounds.left;
+  const y = event.clientY - bounds.top;
+  const layout = getPyrometerLayout(bounds.width, bounds.height);
+  if (Math.abs(x - layout.x) <= 70 * layout.scale && Math.abs(y - layout.y) <= 92 * layout.scale) {
+    togglePyrometer();
+  }
+});
+canvas.addEventListener('pointermove', (event) => {
+  if (!state.gameStarted) return;
+  const bounds = canvas.getBoundingClientRect();
+  const layout = getPyrometerLayout(bounds.width, bounds.height);
+  const x = event.clientX - bounds.left;
+  const y = event.clientY - bounds.top;
+  canvas.style.cursor = Math.abs(x - layout.x) <= 70 * layout.scale && Math.abs(y - layout.y) <= 92 * layout.scale
+    ? 'pointer'
+    : 'default';
+});
+canvas.addEventListener('pointerleave', () => {
+  canvas.style.cursor = 'default';
 });
 window.addEventListener('keyup', (event) => {
   state.player.keys.delete(event.code);

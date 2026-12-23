@@ -298,6 +298,11 @@ h1 span {
   box-shadow: 0 0 12px #91aa7980;
 }
 
+.status-mark.is-reading {
+  background: var(--ember-bright);
+  box-shadow: 0 0 14px #ffc06b;
+}
+
 .canvas-frame {
   position: relative;
   height: clamp(250px, 48vw, 430px);
