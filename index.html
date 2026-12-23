@@ -47,6 +47,23 @@
         </div>
       </div>
 
+      <div class="kiln-meter-panel">
+        <div class="kiln-meter-heading">
+          <span class="temperature-label">KILN TEMPERATURE</span>
+          <strong id="meter-temperature">680°C</strong>
+        </div>
+        <div class="kiln-meter" id="kiln-meter" role="meter" aria-label="Kiln temperature" aria-valuemin="350" aria-valuemax="1050" aria-valuenow="680">
+          <span class="kiln-meter-working-range" aria-hidden="true"></span>
+          <span class="kiln-meter-fill" id="kiln-meter-fill" aria-hidden="true"></span>
+          <span class="kiln-meter-limit" aria-hidden="true"></span>
+        </div>
+        <div class="kiln-meter-legend" aria-hidden="true">
+          <span>350°C</span>
+          <span>800–1,000°C WORKING RANGE</span>
+          <span>1,050°C CAP</span>
+        </div>
+      </div>
+
       <div class="match-bar">
         <div class="match-target" aria-live="polite">
           <span class="temperature-label">LEVEL 1 · MATCH BOTH NODES</span>

@@ -19,7 +19,7 @@
 }
 
 body {
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
   margin: 0;
   color: var(--text);
@@ -301,6 +301,97 @@ h1 span {
 .status-mark.is-reading {
   background: var(--ember-bright);
   box-shadow: 0 0 14px #ffc06b;
+}
+
+.status-mark.is-overheat {
+  background: #ff5a43;
+  box-shadow: 0 0 14px #ff5a43;
+}
+
+.kiln-meter-panel {
+  padding: 9px 18px 10px;
+  border-bottom: 1px solid #383c39;
+  background: #171a18;
+}
+
+.kiln-meter-heading,
+.kiln-meter-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kiln-meter-heading strong {
+  color: var(--ember-bright);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiln-meter {
+  position: relative;
+  height: 9px;
+  margin: 7px 0 5px;
+  overflow: hidden;
+  border: 1px solid #454943;
+  background: #0d100f;
+}
+
+.kiln-meter-working-range {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 64.2857%;
+  width: 28.5714%;
+  background: #91aa7945;
+  border-right: 1px solid #aac891;
+  border-left: 1px solid #aac891;
+}
+
+.kiln-meter-fill {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  width: 47.14%;
+  background: linear-gradient(90deg, #a7492c, #f18a42);
+  transition: width 220ms ease, background-color 180ms ease;
+}
+
+.kiln-meter-fill.is-working {
+  background: linear-gradient(90deg, #c1783e, #a8c67e);
+}
+
+.kiln-meter-fill.is-warning {
+  background: linear-gradient(90deg, #e49b39, #f06a36);
+}
+
+.kiln-meter-fill.is-overheat {
+  background: linear-gradient(90deg, #ee713c, #ef3e36);
+}
+
+.kiln-meter-limit {
+  position: absolute;
+  z-index: 3;
+  top: -2px;
+  right: 0;
+  bottom: -2px;
+  width: 2px;
+  background: #ff6b52;
+  box-shadow: 0 0 5px #ff6b52;
+}
+
+.kiln-meter-legend {
+  color: #85867d;
+  font-family: 'DM Mono', monospace;
+  font-size: 7px;
+  letter-spacing: 0.04em;
+}
+
+.kiln-meter-legend span:nth-child(2) {
+  color: #9fb18a;
+  text-align: center;
 }
 
 .match-bar {
@@ -610,6 +701,11 @@ h1 span {
   .controls-row {
     padding-right: 15px;
     padding-left: 15px;
+  }
+
+  .kiln-meter-panel {
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
   .match-bar {

@@ -6,6 +6,9 @@ const titleScreen = document.querySelector('#title-screen');
 const gameScreen = document.querySelector('#game-screen');
 const startButton = document.querySelector('#start-button');
 const temperatureValue = document.querySelector('#temperature-value');
+const meterTemperature = document.querySelector('#meter-temperature');
+const kilnMeter = document.querySelector('#kiln-meter');
+const kilnMeterFill = document.querySelector('#kiln-meter-fill');
 const heatStatus = document.querySelector('#heat-status');
 const statusMark = document.querySelector('#status-mark');
 const stokeButton = document.querySelector('#stoke-button');
@@ -20,6 +23,8 @@ const pyrometerFilaments = [
   { name: 'YELLOW', color: '#ffd64a', glow: '#ffb51c' },
   { name: 'GREEN', color: '#70f09a', glow: '#30d86d' },
 ];
+const MIN_KILN_TEMPERATURE = 350;
+const MAX_KILN_TEMPERATURE = 1050;
 
 const state = {
   temperature: 680,
@@ -468,15 +473,17 @@ function selectFilament(index, focusButton = false) {
   if (index === state.targetFilaments[nodeIndex]) {
     state.matchedNodes[nodeIndex] = true;
     state.matchScore += 1;
+    state.temperature = clamp(state.temperature + (nodeIndex === 0 ? 75 : 110), MIN_KILN_TEMPERATURE, MAX_KILN_TEMPERATURE);
     state.matchResult = 'correct';
     state.kilnRegulated = state.matchedNodes.every(Boolean);
     state.matchFeedback = state.kilnRegulated
-      ? 'KILN ZONE REGULATED · LEVEL 1 CLEAR'
-      : `NODE ${nodeIndex + 1} LOCKED · ${state.matchScore}/2`;
+      ? 'KILN REGULATED · +110°C'
+      : `NODE ${nodeIndex + 1} LOCKED · +75°C`;
     if (state.kilnRegulated) state.pyrometerActive = true;
   } else {
+    state.temperature = clamp(state.temperature - 40, MIN_KILN_TEMPERATURE, MAX_KILN_TEMPERATURE);
     state.matchResult = 'incorrect';
-    state.matchFeedback = `NODE ${nodeIndex + 1} MISALIGNED · NEED ${pyrometerFilaments[state.targetFilaments[nodeIndex]].name}`;
+    state.matchFeedback = `NODE ${nodeIndex + 1} WRONG · -40°C · NEED ${pyrometerFilaments[state.targetFilaments[nodeIndex]].name}`;
   }
   updateMatchDisplay();
   if (focusButton) {
@@ -864,17 +871,28 @@ function updateTemperature(delta, time) {
   } else {
     state.temperature -= delta * 0.004;
   }
-  state.temperature = clamp(state.temperature, 350, 1250);
-  temperatureValue.innerHTML = `${Math.round(state.temperature)}<span>°C</span>`;
+  state.temperature = clamp(state.temperature, MIN_KILN_TEMPERATURE, MAX_KILN_TEMPERATURE);
+  const roundedTemperature = Math.round(state.temperature);
+  temperatureValue.innerHTML = `${roundedTemperature}<span>°C</span>`;
+  meterTemperature.textContent = `${roundedTemperature}°C`;
+  kilnMeter.setAttribute('aria-valuenow', String(roundedTemperature));
+  kilnMeter.setAttribute('aria-valuetext', `${roundedTemperature} degrees Celsius`);
+  kilnMeterFill.style.width = `${((state.temperature - MIN_KILN_TEMPERATURE) / (MAX_KILN_TEMPERATURE - MIN_KILN_TEMPERATURE)) * 100}%`;
 
   const isTempering = state.temperature >= 800 && state.temperature <= 1000;
   heatStatus.textContent = state.kilnRegulated
     ? 'KILN ZONE REGULATED'
+    : state.temperature >= 1040 ? 'OVERHEAT GUARD'
     : state.pyrometerActive
     ? `${pyrometerFilaments[state.selectedFilament].name} · ${Math.round(state.temperature)}°C`
     : isTempering ? 'TEMPERING RANGE' : state.temperature > 1000 ? 'TOO HOT' : 'BANKED COALS';
-  statusMark.classList.toggle('is-tempering', isTempering);
+  statusMark.classList.toggle('is-tempering', isTempering || state.kilnRegulated);
   statusMark.classList.toggle('is-reading', state.pyrometerActive);
+  statusMark.classList.toggle('is-overheat', state.temperature >= 1040 && !state.kilnRegulated);
+  kilnMeterFill.classList.toggle('is-working', isTempering || state.kilnRegulated);
+  kilnMeterFill.classList.toggle('is-warning', state.temperature > 1000 && state.temperature < 1040);
+  kilnMeterFill.classList.toggle('is-overheat', state.temperature >= 1040 && !state.kilnRegulated);
+  stokeButton.disabled = state.kilnRegulated || state.temperature >= MAX_KILN_TEMPERATURE;
 }
 
 function playerCollides(x, y, width, height, radius) {
@@ -974,6 +992,7 @@ function startGame() {
 }
 
 function stokeFire() {
+  if (state.kilnRegulated || state.temperature >= MAX_KILN_TEMPERATURE) return;
   state.stokeUntil = performance.now() + 900;
 }
 
