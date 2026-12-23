@@ -48,6 +48,7 @@ function drawForge(time, targetCanvas = canvas, drawingContext = context) {
   drawCoalBed(width, height, heat, time, drawingContext);
   drawBellows(width, height, drawingContext);
   drawAnvil(width, height, drawingContext);
+  drawBlacksmith(width, height, time, drawingContext);
   drawSparks(width, height, time, drawingContext);
 }
 
@@ -336,6 +337,198 @@ function drawAnvil(width, height, drawingContext) {
   drawingContext.beginPath();
   drawingContext.moveTo(-115, -35);
   drawingContext.lineTo(91, -35);
+  drawingContext.stroke();
+  drawingContext.restore();
+}
+
+function drawBlacksmith(width, height, time, drawingContext) {
+  const scale = clamp(height / 440, 0.5, 0.92);
+  const breathing = Math.sin(time / 720) * 1.5;
+  const stance = Math.sin(time / 1100) * 1.2;
+
+  drawingContext.save();
+  drawingContext.translate(width * 0.77, height * 0.93 + breathing);
+  drawingContext.scale(scale, scale);
+
+  drawingContext.fillStyle = '#090a09a8';
+  drawingContext.beginPath();
+  drawingContext.ellipse(0, 1, 48, 9, 0, 0, Math.PI * 2);
+  drawingContext.fill();
+
+  drawingContext.lineCap = 'round';
+  drawingContext.lineJoin = 'round';
+
+  drawingContext.fillStyle = '#242625';
+  drawingContext.strokeStyle = '#111312';
+  drawingContext.lineWidth = 5;
+  drawingContext.beginPath();
+  drawingContext.moveTo(-20, -54);
+  drawingContext.lineTo(-17 + stance, -29);
+  drawingContext.lineTo(-23 + stance, -8);
+  drawingContext.lineTo(-7 + stance, -8);
+  drawingContext.lineTo(1, -31);
+  drawingContext.lineTo(5, -52);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.stroke();
+  drawingContext.beginPath();
+  drawingContext.moveTo(4, -53);
+  drawingContext.lineTo(9 - stance, -30);
+  drawingContext.lineTo(20 - stance, -9);
+  drawingContext.lineTo(36 - stance, -9);
+  drawingContext.lineTo(24, -34);
+  drawingContext.lineTo(23, -55);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.stroke();
+
+  drawingContext.fillStyle = '#171817';
+  drawingContext.beginPath();
+  drawingContext.moveTo(-25 + stance, -10);
+  drawingContext.lineTo(-5 + stance, -10);
+  drawingContext.lineTo(-5 + stance, -4);
+  drawingContext.quadraticCurveTo(-18 + stance, 2, -38 + stance, 0);
+  drawingContext.lineTo(-41 + stance, -3);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.beginPath();
+  drawingContext.moveTo(18 - stance, -10);
+  drawingContext.lineTo(36 - stance, -10);
+  drawingContext.lineTo(48 - stance, -2);
+  drawingContext.lineTo(47 - stance, 1);
+  drawingContext.lineTo(19 - stance, 0);
+  drawingContext.closePath();
+  drawingContext.fill();
+
+  const coat = drawingContext.createLinearGradient(-26, -119, 28, -49);
+  coat.addColorStop(0, '#6b4832');
+  coat.addColorStop(0.55, '#48362c');
+  coat.addColorStop(1, '#292622');
+  drawingContext.fillStyle = coat;
+  drawingContext.strokeStyle = '#241f1b';
+  drawingContext.lineWidth = 4;
+  drawingContext.beginPath();
+  drawingContext.moveTo(-13, -119);
+  drawingContext.lineTo(12, -117);
+  drawingContext.quadraticCurveTo(28, -109, 27, -90);
+  drawingContext.lineTo(22, -53);
+  drawingContext.lineTo(-23, -52);
+  drawingContext.lineTo(-28, -91);
+  drawingContext.quadraticCurveTo(-29, -111, -13, -119);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.stroke();
+
+  drawingContext.fillStyle = '#322920';
+  drawingContext.beginPath();
+  drawingContext.moveTo(-11, -116);
+  drawingContext.lineTo(8, -115);
+  drawingContext.lineTo(14, -51);
+  drawingContext.lineTo(-18, -51);
+  drawingContext.closePath();
+  drawingContext.fill();
+
+  drawingContext.fillStyle = '#9a7148';
+  drawingContext.fillRect(-19, -91, 39, 4);
+  drawingContext.fillStyle = '#d0a160';
+  drawingContext.fillRect(3, -93, 7, 8);
+
+  drawingContext.fillStyle = '#25292a';
+  drawingContext.beginPath();
+  drawingContext.moveTo(-17, -88);
+  drawingContext.lineTo(17, -88);
+  drawingContext.lineTo(23, -52);
+  drawingContext.lineTo(13, -43);
+  drawingContext.lineTo(-13, -43);
+  drawingContext.lineTo(-24, -52);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.strokeStyle = '#9a7148';
+  drawingContext.lineWidth = 2;
+  drawingContext.stroke();
+  drawingContext.strokeStyle = '#a88a68';
+  drawingContext.lineWidth = 1;
+  drawingContext.beginPath();
+  drawingContext.moveTo(-10, -80);
+  drawingContext.lineTo(-14, -54);
+  drawingContext.moveTo(10, -80);
+  drawingContext.lineTo(15, -54);
+  drawingContext.stroke();
+
+  drawingContext.strokeStyle = '#9a7148';
+  drawingContext.lineWidth = 11;
+  drawingContext.beginPath();
+  drawingContext.moveTo(-23, -106);
+  drawingContext.lineTo(-35, -87);
+  drawingContext.lineTo(-44, -79);
+  drawingContext.stroke();
+  drawingContext.beginPath();
+  drawingContext.moveTo(20, -105);
+  drawingContext.lineTo(30, -91);
+  drawingContext.lineTo(23, -80);
+  drawingContext.stroke();
+
+  drawingContext.fillStyle = '#c48d5c';
+  drawingContext.beginPath();
+  drawingContext.arc(-45, -78, 6, 0, Math.PI * 2);
+  drawingContext.arc(22, -79, 6, 0, Math.PI * 2);
+  drawingContext.fill();
+
+  drawingContext.save();
+  drawingContext.translate(-46, -80);
+  drawingContext.rotate(-0.65 + Math.sin(time / 900) * 0.018);
+  drawingContext.strokeStyle = '#563a29';
+  drawingContext.lineWidth = 5;
+  drawingContext.beginPath();
+  drawingContext.moveTo(0, 0);
+  drawingContext.lineTo(0, -38);
+  drawingContext.stroke();
+  drawingContext.fillStyle = '#77756e';
+  drawingContext.strokeStyle = '#b6a98d';
+  drawingContext.lineWidth = 2;
+  drawingContext.beginPath();
+  drawingContext.moveTo(-13, -41);
+  drawingContext.lineTo(-11, -50);
+  drawingContext.lineTo(10, -50);
+  drawingContext.lineTo(13, -41);
+  drawingContext.lineTo(8, -36);
+  drawingContext.lineTo(-8, -36);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.stroke();
+  drawingContext.restore();
+
+  drawingContext.fillStyle = '#c48d5c';
+  drawingContext.beginPath();
+  drawingContext.ellipse(-1, -132, 17, 21, -0.08, 0, Math.PI * 2);
+  drawingContext.fill();
+
+  drawingContext.fillStyle = '#33271f';
+  drawingContext.beginPath();
+  drawingContext.arc(-5, -139, 17, Math.PI, Math.PI * 2);
+  drawingContext.lineTo(14, -132);
+  drawingContext.lineTo(7, -123);
+  drawingContext.lineTo(-12, -125);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.fillStyle = '#1b1b18';
+  drawingContext.beginPath();
+  drawingContext.moveTo(-17, -137);
+  drawingContext.quadraticCurveTo(-3, -157, 13, -142);
+  drawingContext.lineTo(17, -137);
+  drawingContext.quadraticCurveTo(-2, -144, -18, -134);
+  drawingContext.closePath();
+  drawingContext.fill();
+
+  drawingContext.fillStyle = '#eac68a';
+  drawingContext.beginPath();
+  drawingContext.arc(7, -132, 1.8, 0, Math.PI * 2);
+  drawingContext.fill();
+
+  drawingContext.strokeStyle = '#f3a04d52';
+  drawingContext.lineWidth = 2;
+  drawingContext.beginPath();
+  drawingContext.arc(0, -100, 34 + Math.sin(time / 480) * 1.2, 1.08, 2.08);
   drawingContext.stroke();
   drawingContext.restore();
 }
