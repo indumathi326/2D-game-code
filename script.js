@@ -9,6 +9,12 @@ const temperatureValue = document.querySelector('#temperature-value');
 const heatStatus = document.querySelector('#heat-status');
 const statusMark = document.querySelector('#status-mark');
 const stokeButton = document.querySelector('#stoke-button');
+const pyrometerFilaments = [
+  { name: 'RED', color: '#ff463d', glow: '#ff2d22' },
+  { name: 'BLUE', color: '#52bdff', glow: '#188fff' },
+  { name: 'YELLOW', color: '#ffd64a', glow: '#ffb51c' },
+  { name: 'GREEN', color: '#70f09a', glow: '#30d86d' },
+];
 
 const state = {
   temperature: 680,
@@ -17,6 +23,7 @@ const state = {
   sparks: [],
   gameStarted: false,
   pyrometerActive: false,
+  selectedFilament: 0,
   player: {
     x: 0.77,
     y: 0.93,
@@ -279,20 +286,42 @@ function drawPyrometer(width, height, time, drawingContext) {
   drawingContext.lineWidth = 2 * scale;
   drawingContext.strokeRect(-frameWidth * 0.31, -frameHeight * 0.39, frameWidth * 0.62, frameHeight * 0.46);
 
-  const nodeXs = [-frameWidth * 0.19, 0, frameWidth * 0.19];
-  nodeXs.forEach((nodeX, index) => {
-    const nodeHeat = clamp(heat * 0.76 + 0.18 + Math.sin(time / 240 + index * 1.8) * 0.1, 0.06, 1);
-    const alpha = (active ? 0.8 : 0.42) + nodeHeat * 0.18;
-    drawingContext.fillStyle = `rgba(255, 102, 38, ${alpha * pulse})`;
-    drawingContext.shadowColor = '#ff6328';
-    drawingContext.shadowBlur = (active ? 22 : 13) * scale * nodeHeat;
+  const filamentY = -frameHeight * 0.18;
+  const filamentXs = pyrometerFilaments.map((filament, index) => -frameWidth * 0.225 + index * frameWidth * 0.15);
+  for (let index = 0; index < pyrometerFilaments.length - 1; index += 1) {
+    drawingContext.strokeStyle = pyrometerFilaments[index].color;
+    drawingContext.globalAlpha = (active ? 0.86 : 0.5) * pulse;
+    drawingContext.lineWidth = (index === state.selectedFilament ? 3 : 1.8) * scale;
+    drawingContext.shadowColor = pyrometerFilaments[index].glow;
+    drawingContext.shadowBlur = (active ? 12 : 6) * scale;
     drawingContext.beginPath();
-    drawingContext.arc(nodeX, -frameHeight * 0.18, (5 + nodeHeat * 2) * scale, 0, Math.PI * 2);
+    drawingContext.moveTo(filamentXs[index], filamentY);
+    drawingContext.lineTo(filamentXs[index + 1], filamentY);
+    drawingContext.stroke();
+  }
+  drawingContext.globalAlpha = 1;
+  drawingContext.shadowBlur = 0;
+  pyrometerFilaments.forEach((filament, index) => {
+    const nodeHeat = clamp(heat * 0.76 + 0.18 + Math.sin(time / 240 + index * 1.8) * 0.1, 0.06, 1);
+    const selected = index === state.selectedFilament;
+    const nodeX = filamentXs[index];
+    drawingContext.fillStyle = filament.color;
+    drawingContext.shadowColor = filament.glow;
+    drawingContext.shadowBlur = (active ? 20 : 13) * scale * nodeHeat;
+    drawingContext.beginPath();
+    drawingContext.arc(nodeX, filamentY, (selected ? 5.5 : 4.5) * scale, 0, Math.PI * 2);
     drawingContext.fill();
     drawingContext.shadowBlur = 0;
-    drawingContext.fillStyle = '#ffd186';
+    if (selected) {
+      drawingContext.strokeStyle = '#fff4db';
+      drawingContext.lineWidth = 1.4 * scale;
+      drawingContext.beginPath();
+      drawingContext.arc(nodeX, filamentY, 8.5 * scale, 0, Math.PI * 2);
+      drawingContext.stroke();
+    }
+    drawingContext.fillStyle = '#fff0ce';
     drawingContext.beginPath();
-    drawingContext.arc(nodeX - scale, -frameHeight * 0.18 - scale, 1.8 * scale, 0, Math.PI * 2);
+    drawingContext.arc(nodeX - scale, filamentY - scale, 1.5 * scale, 0, Math.PI * 2);
     drawingContext.fill();
   });
 
@@ -302,7 +331,7 @@ function drawPyrometer(width, height, time, drawingContext) {
   drawingContext.font = `bold ${8 * scale}px 'DM Mono', monospace`;
   drawingContext.textAlign = 'center';
   drawingContext.textBaseline = 'middle';
-  drawingContext.fillText(active ? 'LIVE READING' : 'CINDER / °C', 0, frameHeight * 0.045);
+  drawingContext.fillText(`${pyrometerFilaments[state.selectedFilament].name} · ${active ? 'LIVE' : 'FILAMENT'}`, 0, frameHeight * 0.045);
 
   const dialY = frameHeight * 0.28;
   const dialRadius = 23 * scale;
@@ -380,6 +409,20 @@ function isPlayerNearPyrometer(width, height) {
   const playerX = state.player.x * width;
   const playerY = state.player.y * height;
   return Math.hypot(playerX - x, playerY - y) <= 142 * scale;
+}
+
+function getFilamentAt(x, y, width, height) {
+  const layout = getPyrometerLayout(width, height);
+  const frameWidth = 112 * layout.scale;
+  const frameHeight = 158 * layout.scale;
+  const filamentY = layout.y - frameHeight * 0.18;
+  const relativeY = y - filamentY;
+  const relativeX = x - layout.x;
+  if (Math.abs(relativeY) > 12 * layout.scale || Math.abs(relativeX) > frameWidth * 0.3) return -1;
+
+  const firstFilamentX = -frameWidth * 0.225;
+  const spacing = frameWidth * 0.15;
+  return clamp(Math.round((relativeX - firstFilamentX) / spacing), 0, pyrometerFilaments.length - 1);
 }
 
 function togglePyrometer() {
@@ -766,7 +809,7 @@ function updateTemperature(delta, time) {
 
   const isTempering = state.temperature >= 800 && state.temperature <= 1000;
   heatStatus.textContent = state.pyrometerActive
-    ? `PYROMETER · ${Math.round(state.temperature)}°C`
+    ? `${pyrometerFilaments[state.selectedFilament].name} · ${Math.round(state.temperature)}°C`
     : isTempering ? 'TEMPERING RANGE' : state.temperature > 1000 ? 'TOO HOT' : 'BANKED COALS';
   statusMark.classList.toggle('is-tempering', isTempering);
   statusMark.classList.toggle('is-reading', state.pyrometerActive);
@@ -875,6 +918,9 @@ function stokeFire() {
 stokeButton.addEventListener('click', stokeFire);
 const movementCodes = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
 window.addEventListener('keydown', (event) => {
+  if (state.gameStarted && !event.repeat && /^Digit[1-4]$/.test(event.code)) {
+    state.selectedFilament = Number(event.code.slice(-1)) - 1;
+  }
   if (state.gameStarted && event.code === 'KeyE' && !event.repeat && isPlayerNearPyrometer(canvas.clientWidth, canvas.clientHeight)) {
     event.preventDefault();
     togglePyrometer();
@@ -894,7 +940,10 @@ canvas.addEventListener('click', (event) => {
   const x = event.clientX - bounds.left;
   const y = event.clientY - bounds.top;
   const layout = getPyrometerLayout(bounds.width, bounds.height);
-  if (Math.abs(x - layout.x) <= 70 * layout.scale && Math.abs(y - layout.y) <= 92 * layout.scale) {
+  const selected = getFilamentAt(x, y, bounds.width, bounds.height);
+  if (selected !== -1) {
+    state.selectedFilament = selected;
+  } else if (Math.abs(x - layout.x) <= 70 * layout.scale && Math.abs(y - layout.y) <= 92 * layout.scale) {
     togglePyrometer();
   }
 });
@@ -904,7 +953,8 @@ canvas.addEventListener('pointermove', (event) => {
   const layout = getPyrometerLayout(bounds.width, bounds.height);
   const x = event.clientX - bounds.left;
   const y = event.clientY - bounds.top;
-  canvas.style.cursor = Math.abs(x - layout.x) <= 70 * layout.scale && Math.abs(y - layout.y) <= 92 * layout.scale
+  const overInstrument = Math.abs(x - layout.x) <= 70 * layout.scale && Math.abs(y - layout.y) <= 92 * layout.scale;
+  canvas.style.cursor = getFilamentAt(x, y, bounds.width, bounds.height) !== -1 || overInstrument
     ? 'pointer'
     : 'default';
 });
