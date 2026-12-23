@@ -1,5 +1,10 @@
 const canvas = document.querySelector('#forge-canvas');
 const context = canvas.getContext('2d');
+const titleCanvas = document.querySelector('#title-canvas');
+const titleContext = titleCanvas.getContext('2d');
+const titleScreen = document.querySelector('#title-screen');
+const gameScreen = document.querySelector('#game-screen');
+const startButton = document.querySelector('#start-button');
 const temperatureValue = document.querySelector('#temperature-value');
 const heatStatus = document.querySelector('#heat-status');
 const statusMark = document.querySelector('#status-mark');
@@ -10,120 +15,121 @@ const state = {
   lastTime: 0,
   stokeUntil: 0,
   sparks: [],
+  gameStarted: false,
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-function resizeCanvas() {
-  const bounds = canvas.getBoundingClientRect();
+function resizeCanvas(targetCanvas = canvas, targetContext = context) {
+  const bounds = targetCanvas.getBoundingClientRect();
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(bounds.width * pixelRatio);
-  canvas.height = Math.round(bounds.height * pixelRatio);
-  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  targetCanvas.width = Math.round(bounds.width * pixelRatio);
+  targetCanvas.height = Math.round(bounds.height * pixelRatio);
+  targetContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 }
 
-function drawForge(time) {
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
+function drawForge(time, targetCanvas = canvas, drawingContext = context) {
+  const width = targetCanvas.clientWidth;
+  const height = targetCanvas.clientHeight;
   const heat = clamp((state.temperature - 500) / 600, 0, 1);
-  context.clearRect(0, 0, width, height);
+  drawingContext.clearRect(0, 0, width, height);
 
-  const wall = context.createLinearGradient(0, 0, 0, height);
+  const wall = drawingContext.createLinearGradient(0, 0, 0, height);
   wall.addColorStop(0, '#282725');
   wall.addColorStop(0.62, '#191a18');
   wall.addColorStop(1, '#10110f');
-  context.fillStyle = wall;
-  context.fillRect(0, 0, width, height);
+  drawingContext.fillStyle = wall;
+  drawingContext.fillRect(0, 0, width, height);
 
-  drawBrickwork(width, height);
-  drawHood(width, height);
-  drawAnvil(width, height);
-  drawCoalBed(width, height, heat, time);
-  drawSparks(width, height, time);
+  drawBrickwork(width, height, drawingContext);
+  drawHood(width, height, drawingContext);
+  drawAnvil(width, height, drawingContext);
+  drawCoalBed(width, height, heat, time, drawingContext);
+  drawSparks(width, height, time, drawingContext);
 }
 
-function drawBrickwork(width, height) {
-  context.strokeStyle = '#99908014';
-  context.lineWidth = 1;
+function drawBrickwork(width, height, drawingContext) {
+  drawingContext.strokeStyle = '#99908014';
+  drawingContext.lineWidth = 1;
   const brickHeight = 38;
   for (let row = 0; row < height * 0.62 / brickHeight; row += 1) {
     const y = row * brickHeight + 12;
     const offset = row % 2 ? -42 : 0;
-    context.beginPath();
-    context.moveTo(0, y);
-    context.lineTo(width, y);
+    drawingContext.beginPath();
+    drawingContext.moveTo(0, y);
+    drawingContext.lineTo(width, y);
     for (let x = offset; x < width; x += 84) {
-      context.moveTo(x, y - brickHeight);
-      context.lineTo(x, y);
+      drawingContext.moveTo(x, y - brickHeight);
+      drawingContext.lineTo(x, y);
     }
-    context.stroke();
+    drawingContext.stroke();
   }
 }
 
-function drawHood(width, height) {
+function drawHood(width, height, drawingContext) {
   const center = width * 0.5;
-  context.fillStyle = '#111211';
-  context.beginPath();
-  context.moveTo(center - width * 0.23, 0);
-  context.lineTo(center + width * 0.23, 0);
-  context.lineTo(center + width * 0.17, height * 0.39);
-  context.lineTo(center - width * 0.17, height * 0.39);
-  context.closePath();
-  context.fill();
-  context.strokeStyle = '#8d79614a';
-  context.stroke();
+  drawingContext.fillStyle = '#111211';
+  drawingContext.beginPath();
+  drawingContext.moveTo(center - width * 0.23, 0);
+  drawingContext.lineTo(center + width * 0.23, 0);
+  drawingContext.lineTo(center + width * 0.17, height * 0.39);
+  drawingContext.lineTo(center - width * 0.17, height * 0.39);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.strokeStyle = '#8d79614a';
+  drawingContext.stroke();
 }
 
-function drawAnvil(width, height) {
+function drawAnvil(width, height, drawingContext) {
   const center = width * 0.5;
   const baseY = height * 0.78;
   const scale = Math.min(width / 650, 1.25);
-  context.save();
-  context.translate(center, baseY);
-  context.scale(scale, scale);
-  context.fillStyle = '#343835';
-  context.strokeStyle = '#74756c';
-  context.lineWidth = 2;
-  context.beginPath();
-  context.moveTo(-145, -25);
-  context.lineTo(-95, -45);
-  context.lineTo(88, -45);
-  context.lineTo(154, -25);
-  context.lineTo(148, -10);
-  context.lineTo(72, -9);
-  context.lineTo(48, 18);
-  context.lineTo(55, 82);
-  context.lineTo(95, 94);
-  context.lineTo(-88, 94);
-  context.lineTo(-49, 82);
-  context.lineTo(-43, 18);
-  context.lineTo(-72, -9);
-  context.lineTo(-139, -9);
-  context.closePath();
-  context.fill();
-  context.stroke();
-  context.strokeStyle = '#c1beb259';
-  context.beginPath();
-  context.moveTo(-115, -35);
-  context.lineTo(91, -35);
-  context.stroke();
-  context.restore();
+  drawingContext.save();
+  drawingContext.translate(center, baseY);
+  drawingContext.scale(scale, scale);
+  drawingContext.fillStyle = '#343835';
+  drawingContext.strokeStyle = '#74756c';
+  drawingContext.lineWidth = 2;
+  drawingContext.beginPath();
+  drawingContext.moveTo(-145, -25);
+  drawingContext.lineTo(-95, -45);
+  drawingContext.lineTo(88, -45);
+  drawingContext.lineTo(154, -25);
+  drawingContext.lineTo(148, -10);
+  drawingContext.lineTo(72, -9);
+  drawingContext.lineTo(48, 18);
+  drawingContext.lineTo(55, 82);
+  drawingContext.lineTo(95, 94);
+  drawingContext.lineTo(-88, 94);
+  drawingContext.lineTo(-49, 82);
+  drawingContext.lineTo(-43, 18);
+  drawingContext.lineTo(-72, -9);
+  drawingContext.lineTo(-139, -9);
+  drawingContext.closePath();
+  drawingContext.fill();
+  drawingContext.stroke();
+  drawingContext.strokeStyle = '#c1beb259';
+  drawingContext.beginPath();
+  drawingContext.moveTo(-115, -35);
+  drawingContext.lineTo(91, -35);
+  drawingContext.stroke();
+  drawingContext.restore();
 }
 
-function drawCoalBed(width, height, heat, time) {
+function drawCoalBed(width, height, heat, time, drawingContext) {
   const center = width * 0.5;
   const glowY = height * 0.71;
   const pulse = Math.sin(time / 360) * 0.04;
-  const glow = context.createRadialGradient(center, glowY, 2, center, glowY, width * 0.37);
+  const glow = drawingContext.createRadialGradient(center, glowY, 2, center, glowY, width * 0.37);
   glow.addColorStop(0, `rgba(255, ${Math.round(102 + heat * 48)}, 37, ${0.16 + heat * 0.28 + pulse})`);
   glow.addColorStop(1, 'rgba(220, 67, 19, 0)');
-  context.fillStyle = glow;
-  context.fillRect(0, height * 0.36, width, height * 0.64);
+  drawingContext.fillStyle = glow;
+  drawingContext.fillRect(0, height * 0.36, width, height * 0.64);
 
-  context.fillStyle = '#181715';
-  context.beginPath();
-  context.ellipse(center, height * 0.77, width * 0.28, height * 0.075, 0, 0, Math.PI * 2);
-  context.fill();
+  drawingContext.fillStyle = '#181715';
+  drawingContext.beginPath();
+  drawingContext.ellipse(center, height * 0.77, width * 0.28, height * 0.075, 0, 0, Math.PI * 2);
+  drawingContext.fill();
 
   const coalCount = Math.floor(width / 18);
   for (let index = 0; index < coalCount; index += 1) {
@@ -132,14 +138,14 @@ function drawCoalBed(width, height, heat, time) {
     const y = height * (0.745 + Math.sin(seed) * 0.027);
     const radius = 2 + ((Math.sin(seed * 2) + 1) * 2.4);
     const glowStrength = clamp(heat * 0.76 + 0.16 + Math.sin(time / 230 + seed) * 0.08, 0.05, 1);
-    context.fillStyle = `rgba(255, ${Math.round(50 + glowStrength * 125)}, ${Math.round(18 + glowStrength * 35)}, ${glowStrength})`;
-    context.beginPath();
-    context.ellipse(x, y, radius * 1.7, radius, seed, 0, Math.PI * 2);
-    context.fill();
+    drawingContext.fillStyle = `rgba(255, ${Math.round(50 + glowStrength * 125)}, ${Math.round(18 + glowStrength * 35)}, ${glowStrength})`;
+    drawingContext.beginPath();
+    drawingContext.ellipse(x, y, radius * 1.7, radius, seed, 0, Math.PI * 2);
+    drawingContext.fill();
   }
 }
 
-function drawSparks(width, height, time) {
+function drawSparks(width, height, time, drawingContext) {
   if (time > state.stokeUntil && Math.random() < 0.08) {
     state.sparks.push({
       x: width * (0.35 + Math.random() * 0.3),
@@ -154,11 +160,11 @@ function drawSparks(width, height, time) {
     spark.life -= 0.012;
     spark.x += spark.drift;
     spark.y -= 0.8;
-    context.globalAlpha = clamp(spark.life, 0, 1);
-    context.fillStyle = '#ffc06b';
-    context.fillRect(spark.x, spark.y, 2, 3);
+    drawingContext.globalAlpha = clamp(spark.life, 0, 1);
+    drawingContext.fillStyle = '#ffc06b';
+    drawingContext.fillRect(spark.x, spark.y, 2, 3);
   }
-  context.globalAlpha = 1;
+  drawingContext.globalAlpha = 1;
 }
 
 function updateTemperature(delta, time) {
@@ -183,19 +189,44 @@ function gameLoop(time) {
   window.requestAnimationFrame(gameLoop);
 }
 
+function titleLoop(time) {
+  if (state.gameStarted) return;
+  drawForge(time, titleCanvas, titleContext);
+  window.requestAnimationFrame(titleLoop);
+}
+
+function startGame() {
+  if (state.gameStarted) return;
+  state.gameStarted = true;
+  state.lastTime = 0;
+  startButton.disabled = true;
+  gameScreen.hidden = false;
+  resizeCanvas();
+  window.requestAnimationFrame(gameLoop);
+  titleScreen.classList.add('is-leaving');
+  titleScreen.setAttribute('aria-hidden', 'true');
+  window.setTimeout(() => {
+    titleScreen.hidden = true;
+  }, 520);
+}
+
 function stokeFire() {
   state.stokeUntil = performance.now() + 900;
 }
 
 stokeButton.addEventListener('click', stokeFire);
 window.addEventListener('keydown', (event) => {
-  if (event.code === 'Space' && event.target !== stokeButton) {
+  if (state.gameStarted && event.code === 'Space' && event.target !== stokeButton) {
     event.preventDefault();
     stokeFire();
   }
 });
-window.addEventListener('resize', resizeCanvas);
+window.addEventListener('resize', () => {
+  resizeCanvas();
+  resizeCanvas(titleCanvas, titleContext);
+});
 document.querySelector('#year').textContent = new Date().getFullYear();
 
-resizeCanvas();
-window.requestAnimationFrame(gameLoop);
+startButton.addEventListener('click', startGame);
+resizeCanvas(titleCanvas, titleContext);
+window.requestAnimationFrame(titleLoop);
