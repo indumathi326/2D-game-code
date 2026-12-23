@@ -16,6 +16,12 @@ const state = {
   stokeUntil: 0,
   sparks: [],
   gameStarted: false,
+  player: {
+    x: 0.77,
+    y: 0.93,
+    facing: 1,
+    keys: new Set(),
+  },
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -347,8 +353,8 @@ function drawBlacksmith(width, height, time, drawingContext) {
   const stance = Math.sin(time / 1100) * 1.2;
 
   drawingContext.save();
-  drawingContext.translate(width * 0.77, height * 0.93 + breathing);
-  drawingContext.scale(scale, scale);
+  drawingContext.translate(width * state.player.x, height * state.player.y + breathing);
+  drawingContext.scale(scale * state.player.facing, scale);
 
   drawingContext.fillStyle = '#090a09a8';
   drawingContext.beginPath();
@@ -598,9 +604,76 @@ function updateTemperature(delta, time) {
   statusMark.classList.toggle('is-tempering', isTempering);
 }
 
+function playerCollides(x, y, width, height, radius) {
+  const anvilScale = Math.min(width / 650, 1.25);
+  const bellowsScale = clamp(width / 1000, 0.48, 1.12);
+  const centerX = width * 0.5;
+  const anvilY = height * 0.78;
+  const obstacles = [
+    {
+      left: centerX - 145 * anvilScale,
+      right: centerX + 154 * anvilScale,
+      top: anvilY - 9 * anvilScale,
+      bottom: anvilY - 9 * anvilScale,
+    },
+    {
+      left: centerX - 56 * anvilScale,
+      right: centerX + 56 * anvilScale,
+      top: anvilY - 9 * anvilScale,
+      bottom: anvilY + 82 * anvilScale,
+    },
+    {
+      left: width * 0.17 - 93 * bellowsScale,
+      right: width * 0.17 + 93 * bellowsScale,
+      top: height * 0.68 - 53 * bellowsScale,
+      bottom: height * 0.68 + 39 * bellowsScale,
+    },
+  ];
+
+  return obstacles.some((obstacle) => {
+    const nearestX = clamp(x, obstacle.left, obstacle.right);
+    const nearestY = clamp(y, obstacle.top, obstacle.bottom);
+    const distanceX = x - nearestX;
+    const distanceY = y - nearestY;
+    return distanceX * distanceX + distanceY * distanceY < radius * radius;
+  });
+}
+
+function updatePlayer(delta, width, height) {
+  const keys = state.player.keys;
+  const horizontal = Number(keys.has('ArrowRight') || keys.has('KeyD')) - Number(keys.has('ArrowLeft') || keys.has('KeyA'));
+  const vertical = Number(keys.has('ArrowDown') || keys.has('KeyS')) - Number(keys.has('ArrowUp') || keys.has('KeyW'));
+  if (horizontal === 0 && vertical === 0) return;
+
+  const magnitude = Math.hypot(horizontal, vertical);
+  const speed = 190 * Math.min(delta, 50) / 1000 / magnitude;
+  const scale = clamp(height / 440, 0.5, 0.92);
+  const radius = 12 * scale;
+  const margin = 50 * scale;
+  const minX = margin / width;
+  const maxX = 1 - margin / width;
+  const minY = 0.7 + radius / height;
+  const maxY = 0.97 - radius / height;
+  const deltaX = horizontal * speed;
+  const deltaY = vertical * speed;
+
+  if (horizontal !== 0) state.player.facing = Math.sign(horizontal);
+
+  const nextX = clamp(state.player.x + deltaX / width, minX, maxX);
+  if (!playerCollides(nextX * width, state.player.y * height, width, height, radius)) {
+    state.player.x = nextX;
+  }
+
+  const nextY = clamp(state.player.y + deltaY / height, minY, maxY);
+  if (!playerCollides(state.player.x * width, nextY * height, width, height, radius)) {
+    state.player.y = nextY;
+  }
+}
+
 function gameLoop(time) {
   const delta = Math.min(time - state.lastTime || 0, 50);
   state.lastTime = time;
+  updatePlayer(delta, canvas.clientWidth, canvas.clientHeight);
   updateTemperature(delta, time);
   drawForge(time);
   window.requestAnimationFrame(gameLoop);
@@ -632,11 +705,22 @@ function stokeFire() {
 }
 
 stokeButton.addEventListener('click', stokeFire);
+const movementCodes = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
 window.addEventListener('keydown', (event) => {
+  if (state.gameStarted && movementCodes.has(event.code)) {
+    event.preventDefault();
+    state.player.keys.add(event.code);
+  }
   if (state.gameStarted && event.code === 'Space' && event.target !== stokeButton) {
     event.preventDefault();
     stokeFire();
   }
+});
+window.addEventListener('keyup', (event) => {
+  state.player.keys.delete(event.code);
+});
+window.addEventListener('blur', () => {
+  state.player.keys.clear();
 });
 window.addEventListener('resize', () => {
   resizeCanvas();
