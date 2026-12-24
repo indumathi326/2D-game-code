@@ -24,9 +24,19 @@ const stokeButton = document.querySelector('#stoke-button');
 const matchFeedback = document.querySelector('#match-feedback');
 const levelInstruction = document.querySelector('#level-instruction');
 const filamentChoiceButtons = [...document.querySelectorAll('.filament-choice')];
-const targetNodeElements = [document.querySelector('#target-node-1'), document.querySelector('#target-node-2')];
-const targetColorElements = [document.querySelector('#target-color-1'), document.querySelector('#target-color-2')];
-const targetColorMarks = [document.querySelector('#target-color-mark-1'), document.querySelector('#target-color-mark-2')];
+const targetNodeElements = [...document.querySelectorAll('.target-node')];
+const targetColorElements = [...document.querySelectorAll('.target-node-value strong')];
+const targetColorMarks = [...document.querySelectorAll('.target-color-mark')];
+const levelTargets = {
+  1: [2, 0],
+  2: [1, 3, 2],
+  3: [0, 1, 2, 3],
+};
+const levelInstructions = {
+  1: 'LEVEL 1 · MATCH THE COLORS',
+  2: 'LEVEL 2 · MATCH COLORS · GRAVITY ROTATES',
+  3: 'LEVEL 3 · ACTIVATE PYROMETER FOR EACH READING',
+};
 const pyrometerFilaments = [
   { name: 'RED', color: '#ff463d', glow: '#ff2d22' },
   { name: 'BLUE', color: '#52bdff', glow: '#188fff' },
@@ -54,7 +64,7 @@ const state = {
   gameStarted: false,
   pyrometerActive: false,
   selectedFilament: 0,
-  targetFilaments: [2, 0],
+  targetFilaments: [...levelTargets[1]],
   matchedNodes: [false, false],
   kilnRegulated: false,
   coreStability: 100,
@@ -64,7 +74,7 @@ const state = {
   level: 1,
   levelStartedAt: 0,
   matchScore: 0,
-  matchFeedback: 'MATCH NODE 1 TO BEGIN',
+  matchFeedback: 'MATCH THE COLORS IN ORDER',
   matchResult: '',
   player: {
     x: 0.77,
@@ -82,7 +92,7 @@ function updateGravityHud() {
   const direction = gravityDirections[state.gravityDirection];
   const actionsUntilTurn = 5 - (state.validActions % 5);
   gravityDirectionValue.textContent = `${direction.arrow} ${direction.label}`;
-  gravityActionCount.textContent = `TURN IN ${actionsUntilTurn}`;
+  gravityActionCount.textContent = state.level >= 2 ? `TURN IN ${actionsUntilTurn}` : 'ROTATION OFF';
   validActionValue.textContent = String(state.validActions);
   currentLevelValue.textContent = String(state.level).padStart(2, '0');
 }
@@ -91,7 +101,7 @@ function registerPlayerAction() {
   if (!state.gameStarted || state.coresFailed) return;
 
   state.validActions += 1;
-  if (state.validActions % 5 === 0) {
+  if (state.level >= 2 && state.validActions % 5 === 0) {
     state.gravityDirection = (state.gravityDirection + 1) % gravityDirections.length;
     state.player.velocityX = 0;
     state.player.velocityY = 0;
@@ -503,13 +513,17 @@ function togglePyrometer() {
 
 function updateMatchDisplay() {
   const currentNode = state.matchedNodes.findIndex((matched) => !matched);
-  state.targetFilaments.forEach((filamentIndex, index) => {
+  targetNodeElements.forEach((node, index) => {
+    const visible = index < state.targetFilaments.length;
+    node.hidden = !visible;
+    if (!visible) return;
+    const filamentIndex = state.targetFilaments[index];
     const target = pyrometerFilaments[filamentIndex];
     targetColorElements[index].textContent = target.name;
     targetColorMarks[index].style.setProperty('--filament-color', target.color);
     targetColorMarks[index].style.setProperty('--filament-glow', target.glow);
-    targetNodeElements[index].classList.toggle('is-current', index === currentNode && !state.kilnRegulated);
-    targetNodeElements[index].classList.toggle('is-matched', state.matchedNodes[index]);
+    node.classList.toggle('is-current', index === currentNode && !state.kilnRegulated);
+    node.classList.toggle('is-matched', state.matchedNodes[index]);
   });
   matchFeedback.textContent = state.matchFeedback;
   matchFeedback.classList.toggle('is-correct', state.matchResult === 'correct');
@@ -519,6 +533,7 @@ function updateMatchDisplay() {
     button.setAttribute('aria-pressed', String(index === state.selectedFilament));
     button.disabled = state.kilnRegulated || state.coresFailed;
   });
+  retryButton.textContent = `Retry Level ${state.level}`;
   stokeButton.disabled = state.kilnRegulated || state.coresFailed || state.temperature >= MAX_KILN_TEMPERATURE;
   retryButton.hidden = !state.coresFailed;
 }
@@ -526,26 +541,29 @@ function updateMatchDisplay() {
 function selectFilament(index, focusButton = false) {
   if (state.kilnRegulated || state.coresFailed) return;
   registerPlayerAction();
+  if (state.level === 3 && !state.pyrometerActive) {
+    state.matchResult = 'incorrect';
+    state.matchFeedback = 'ACTIVATE THE PYROMETER BEFORE EACH READING';
+    updateMatchDisplay();
+    return;
+  }
+
   state.selectedFilament = index;
   const nodeIndex = state.matchedNodes.findIndex((matched) => !matched);
   if (index === state.targetFilaments[nodeIndex]) {
     state.matchedNodes[nodeIndex] = true;
     state.matchScore += 1;
-    state.temperature = clamp(state.temperature + (nodeIndex === 0 ? 75 : 110), MIN_KILN_TEMPERATURE, MAX_KILN_TEMPERATURE);
+    const heatGain = state.level === 1 ? (nodeIndex === 0 ? 75 : 110) : state.level === 2 ? 20 : 15;
+    state.temperature = clamp(state.temperature + heatGain, MIN_KILN_TEMPERATURE, MAX_KILN_TEMPERATURE);
     state.matchResult = 'correct';
-    state.kilnRegulated = state.matchedNodes.every(Boolean);
-    state.matchFeedback = state.kilnRegulated
-      ? 'KILN REGULATED · +110°C'
-      : `NODE ${nodeIndex + 1} LOCKED · +75°C`;
-    if (state.kilnRegulated) {
-      state.pyrometerActive = true;
-      state.level = 2;
-      state.levelStartedAt = performance.now();
-      updateGravityHud();
-      levelInstruction.textContent = 'LEVEL 2 · AVOID CHARCOAL DRAFTS';
-      state.matchFeedback = 'DODGE THE MOVING CHARCOAL DRAFTS';
-      state.matchResult = '';
-    }
+    const levelComplete = state.matchedNodes.every(Boolean);
+    if (state.level === 3 && !levelComplete) state.pyrometerActive = false;
+    state.matchFeedback = levelComplete
+      ? `LEVEL ${state.level} COMPLETE`
+      : state.level === 3
+      ? `NODE ${nodeIndex + 1} LOCKED · REACTIVATE PYROMETER`
+      : `NODE ${nodeIndex + 1} LOCKED · +${heatGain}°C`;
+    if (levelComplete) completeLevel();
   } else {
     state.temperature = clamp(state.temperature - 40, MIN_KILN_TEMPERATURE, MAX_KILN_TEMPERATURE);
     state.matchResult = 'incorrect';
@@ -559,6 +577,43 @@ function selectFilament(index, focusButton = false) {
     && Number(document.activeElement.dataset.filament) !== index) {
     document.activeElement.blur();
   }
+}
+
+function beginLevel(level) {
+  state.level = level;
+  state.targetFilaments = [...levelTargets[level]];
+  state.matchedNodes = state.targetFilaments.map(() => false);
+  state.kilnRegulated = false;
+  state.pyrometerActive = level === 2;
+  state.validActions = 0;
+  state.gravityDirection = 0;
+  state.levelStartedAt = performance.now();
+  levelInstruction.textContent = levelInstructions[level];
+  state.matchFeedback = level === 1
+    ? 'MATCH THE COLORS IN ORDER'
+    : level === 2
+    ? 'GRAVITY ROTATES EVERY 5 ACTIONS · DODGE DRAFTS'
+    : 'TURN ON THE PYROMETER, THEN MATCH EACH COLOR';
+  state.matchResult = '';
+  updateGravityHud();
+  updateMatchDisplay();
+}
+
+function completeLevel() {
+  if (state.level < 3) {
+    const nextLevel = state.level + 1;
+    beginLevel(nextLevel);
+    state.matchFeedback = `LEVEL ${nextLevel} · ${nextLevel === 2 ? 'GRAVITY ROTATION ENABLED' : 'PYROMETER READINGS REQUIRED'}`;
+    updateMatchDisplay();
+    return;
+  }
+
+  state.kilnRegulated = true;
+  state.pyrometerActive = true;
+  state.matchFeedback = 'FORGE MASTERED · ALL LEVELS COMPLETE';
+  state.matchResult = 'correct';
+  levelInstruction.textContent = 'LEVEL 3 COMPLETE · FORGE MASTERED';
+  updateMatchDisplay();
 }
 
 function drawBellows(width, height, drawingContext) {
@@ -981,7 +1036,10 @@ function getCharcoalDraftPositions(width, height, time) {
 
   const elapsed = Math.max(0, time - state.levelStartedAt);
   const scale = clamp(width / 1000, 0.48, 1.12);
-  return charcoalDrafts.map((draft) => {
+  const activeDrafts = state.level >= 3
+    ? [...charcoalDrafts, { lane: 0.83, amplitude: 0.36, speed: 0.00059, phase: 4.1, radius: 15 }]
+    : charcoalDrafts;
+  return activeDrafts.map((draft) => {
     const phase = elapsed * draft.speed + draft.phase;
     return {
       x: width * (0.5 + Math.sin(phase) * draft.amplitude),
@@ -1131,26 +1189,16 @@ function retryLevel() {
   state.temperature = 680;
   state.stokeUntil = 0;
   state.lastTime = 0;
-  state.pyrometerActive = false;
-  state.matchedNodes = [false, false];
-  state.kilnRegulated = false;
   state.coresFailed = false;
   state.coreStability = 100;
-  state.validActions = 0;
-  state.gravityDirection = 0;
-  state.level = 1;
-  state.levelStartedAt = 0;
   state.matchScore = 0;
-  state.matchFeedback = 'MATCH NODE 1 TO BEGIN';
-  state.matchResult = '';
   state.player.x = 0.77;
   state.player.y = 0.93;
   state.player.velocityX = 0;
   state.player.velocityY = 0;
   state.player.keys.clear();
-  levelInstruction.textContent = 'LEVEL 1 · MATCH BOTH NODES';
-  updateGravityHud();
-  updateMatchDisplay();
+  retryButton.textContent = `Retry Level ${state.level}`;
+  beginLevel(state.level);
   updateCoreStability(0);
 }
 

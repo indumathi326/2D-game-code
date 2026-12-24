@@ -77,7 +77,7 @@
 
       <div class="match-bar">
         <div class="match-target" aria-live="polite">
-          <span class="temperature-label" id="level-instruction">LEVEL 1 · MATCH BOTH NODES</span>
+          <span class="temperature-label" id="level-instruction">LEVEL 1 · MATCH THE COLORS</span>
           <div class="target-nodes">
             <div class="target-node is-current" id="target-node-1">
               <span class="target-node-label">NODE 1</span>
@@ -87,9 +87,17 @@
               <span class="target-node-label">NODE 2</span>
               <span class="target-node-value"><span class="target-color-mark" id="target-color-mark-2" aria-hidden="true"></span><strong id="target-color-2">RED</strong></span>
             </div>
+            <div class="target-node" id="target-node-3" hidden>
+              <span class="target-node-label">NODE 3</span>
+              <span class="target-node-value"><span class="target-color-mark" id="target-color-mark-3" aria-hidden="true"></span><strong id="target-color-3">BLUE</strong></span>
+            </div>
+            <div class="target-node" id="target-node-4" hidden>
+              <span class="target-node-label">NODE 4</span>
+              <span class="target-node-value"><span class="target-color-mark" id="target-color-mark-4" aria-hidden="true"></span><strong id="target-color-4">GREEN</strong></span>
+            </div>
           </div>
           <span class="match-feedback" id="match-feedback" role="status">MATCH NODE 1 TO BEGIN</span>
-          <button class="retry-button" id="retry-button" type="button" hidden>Retry Level 1</button>
+          <button class="retry-button" id="retry-button" type="button" hidden>Retry Level</button>
         </div>
         <div class="filament-choices" role="group" aria-label="Choose a filament color">
           <button class="filament-choice" data-filament="0" type="button" aria-label="Choose red filament, key 1" title="Red filament (1)">
