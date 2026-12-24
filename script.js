@@ -494,6 +494,7 @@ function selectFilament(index, focusButton = false) {
     state.matchResult = 'incorrect';
     state.matchFeedback = `NODE ${nodeIndex + 1} WRONG · -40°C · NEED ${pyrometerFilaments[state.targetFilaments[nodeIndex]].name}`;
   }
+  updateCoreStability(0);
   updateMatchDisplay();
   if (focusButton) {
     filamentChoiceButtons[index].focus({ preventScroll: true });
@@ -956,17 +957,20 @@ function updateTemperature(delta, time) {
 function updateCoreStability(delta) {
   if (state.coresFailed) return;
 
-  const elapsed = Math.min(delta, 50) / 1000;
-  let rate;
-  if (state.temperature < 800) {
-    rate = -(2 + (800 - state.temperature) / 100);
-  } else if (state.temperature > 1000) {
-    rate = state.temperature >= 1040 ? -24 : -(7 + (state.temperature - 1000) * 0.24);
+  const overheated = state.temperature > 1000;
+  if (overheated) {
+    state.coreStability = 0;
   } else {
-    rate = 4.5;
+    const elapsed = Math.min(delta, 50) / 1000;
+    let rate;
+    if (state.temperature < 800) {
+      rate = -(2 + (800 - state.temperature) / 100);
+    } else {
+      rate = 4.5;
+    }
+    state.coreStability = clamp(state.coreStability + rate * elapsed, 0, 100);
   }
 
-  state.coreStability = clamp(state.coreStability + rate * elapsed, 0, 100);
   const roundedStability = Math.round(state.coreStability);
   coreStabilityValue.textContent = `${roundedStability}%`;
   coreStabilityMeter.setAttribute('aria-valuenow', String(roundedStability));
@@ -994,8 +998,10 @@ function updateCoreStability(delta) {
     state.coresFailed = true;
     state.player.keys.clear();
     state.matchResult = 'incorrect';
-    state.matchFeedback = 'CORES FRACTURED · RETRY LEVEL 1';
-    coreStabilityStatus.textContent = 'CORE FAILURE · RETRY TO RESTART';
+    state.matchFeedback = overheated ? 'GAME OVER · CORE OVERHEATED' : 'CORES FRACTURED · RETRY LEVEL 1';
+    coreStabilityStatus.textContent = overheated
+      ? 'GAME OVER · CORE OVERHEATED · RETRY'
+      : 'CORE FAILURE · RETRY TO RESTART';
     coreStabilityStatus.classList.add('is-critical');
     updateMatchDisplay();
   }
