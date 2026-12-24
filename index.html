@@ -16,6 +16,19 @@
       <p class="title-kicker"><span class="kicker-rule"></span> THE NIGHT SHIFT · FOUNDRY NO. 08</p>
       <h1 id="title-screen-heading">Ember<br><span>Pyrometer</span></h1>
       <p class="title-tagline">Read the fire. Shape the steel.</p>
+      <label class="level-select-label" for="level-select">SELECT LEVEL</label>
+      <select class="level-select" id="level-select" aria-label="Select starting level">
+        <option value="1">01 · Apprentice Hearth</option>
+        <option value="2">02 · Turning Floor</option>
+        <option value="3">03 · Pyrometer Trial</option>
+        <option value="4">04 · Annex Run</option>
+        <option value="5">05 · Cooling Gallery</option>
+        <option value="6">06 · Upper Foundry</option>
+        <option value="7">07 · Master Forge</option>
+        <option value="8">08 · Slag Vault</option>
+        <option value="9">09 · Twin-Furnace Hall</option>
+        <option value="10">10 · Crown Forge</option>
+      </select>
       <button class="start-button" id="start-button" type="button">
         <span>Start Game</span>
         <span class="start-arrow" aria-hidden="true">→</span>
@@ -184,6 +197,8 @@
           Stoke the fire
           <span class="key-hint">SPACE</span>
         </button>
+        <button class="menu-button in-game-menu-button" id="in-game-level-select-button" type="button">Select Level</button>
+        <button class="restart-button" id="restart-button" type="button" aria-label="Restart current level" title="Restart current level">↻</button>
       </div>
     </section>
 
@@ -193,5 +208,17 @@
       <span>EMBER PYROMETER <span id="year"></span></span>
     </footer>
   </main>
+
+  <section class="end-screen" id="end-screen" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+    <div class="end-panel">
+      <p class="eyebrow" id="end-kicker">FOUNDRY REPORT</p>
+      <h2 id="end-title">Shift complete</h2>
+      <p id="end-message">The forge is waiting.</p>
+      <div class="end-actions">
+        <button class="start-button" id="end-restart-button" type="button">Restart Level</button>
+        <button class="menu-button" id="end-level-select-button" type="button">Select Level</button>
+      </div>
+    </div>
+  </section>
 </body>
 </html>

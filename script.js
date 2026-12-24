@@ -5,6 +5,15 @@ const titleContext = titleCanvas.getContext('2d');
 const titleScreen = document.querySelector('#title-screen');
 const gameScreen = document.querySelector('#game-screen');
 const startButton = document.querySelector('#start-button');
+const levelSelect = document.querySelector('#level-select');
+const endScreen = document.querySelector('#end-screen');
+const endKicker = document.querySelector('#end-kicker');
+const endTitle = document.querySelector('#end-title');
+const endMessage = document.querySelector('#end-message');
+const endRestartButton = document.querySelector('#end-restart-button');
+const endLevelSelectButton = document.querySelector('#end-level-select-button');
+const restartButton = document.querySelector('#restart-button');
+const inGameLevelSelectButton = document.querySelector('#in-game-level-select-button');
 const temperatureValue = document.querySelector('#temperature-value');
 const meterTemperature = document.querySelector('#meter-temperature');
 const kilnMeter = document.querySelector('#kiln-meter');
@@ -95,6 +104,7 @@ const state = {
   kilnRegulated: false,
   coreStability: 100,
   coresFailed: false,
+  gameWon: false,
   validActions: 0,
   gravityDirection: 0,
   level: 1,
@@ -114,6 +124,9 @@ const state = {
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+let gameLoopFrame = 0;
+let titleLoopFrame = 0;
+let titleHideTimer = 0;
 
 function updateGravityHud() {
   const direction = gravityDirections[state.gravityDirection];
@@ -685,7 +698,7 @@ function isPlayerNearPyrometer(width, height) {
   const frameWidth = 112 * scale;
   const frameHeight = 158 * scale;
   const horizontalGap = Math.max(0, Math.abs(player.x - x) - player.width / 2 - frameWidth / 2);
-  const verticalGap = Math.max(0, Math.abs((player.y - player.height / 2) - y) - player.height / 2 - frameHeight / 2);
+  const verticalGap = Math.max(0, Math.abs(player.y - y) - player.height / 2 - frameHeight / 2);
   return Math.hypot(horizontalGap, verticalGap) <= 14 * scale;
 }
 
@@ -836,11 +849,46 @@ function completeLevel() {
   }
 
   state.kilnRegulated = true;
+  state.gameWon = true;
   state.pyrometerActive = true;
   state.matchFeedback = 'FORGE MASTERED · ALL LEVELS COMPLETE';
   state.matchResult = 'correct';
   levelInstruction.textContent = 'LEVEL 10 COMPLETE · FORGE MASTERED';
   updateMatchDisplay();
+  showEndScreen(true);
+}
+
+function showEndScreen(isVictory) {
+  state.player.keys.clear();
+  endKicker.textContent = isVictory ? 'FOUNDRY REPORT · ALL TEN LEVELS' : `FOUNDRY REPORT · LEVEL ${state.level}`;
+  endTitle.textContent = isVictory ? 'Forge mastered' : 'Shift over';
+  endMessage.textContent = isVictory
+    ? `All ten levels complete. ${state.validActions} actions logged.`
+    : `${state.matchFeedback}. Retry Level ${state.level} or choose another stage.`;
+  endRestartButton.textContent = isVictory ? 'Play Again' : 'Retry Level';
+  endScreen.hidden = false;
+  endRestartButton.focus({ preventScroll: true });
+}
+
+function showLevelSelect() {
+  window.clearTimeout(titleHideTimer);
+  titleHideTimer = 0;
+  if (gameLoopFrame) window.cancelAnimationFrame(gameLoopFrame);
+  gameLoopFrame = 0;
+  if (titleLoopFrame) window.cancelAnimationFrame(titleLoopFrame);
+  titleLoopFrame = 0;
+  state.gameStarted = false;
+  state.coresFailed = false;
+  state.gameWon = false;
+  endScreen.hidden = true;
+  gameScreen.hidden = true;
+  titleScreen.hidden = false;
+  titleScreen.classList.remove('is-leaving');
+  titleScreen.setAttribute('aria-hidden', 'false');
+  levelSelect.value = String(state.level);
+  startButton.disabled = false;
+  startButton.focus({ preventScroll: true });
+  window.requestAnimationFrame(titleLoop);
 }
 
 function drawBellows(width, height, drawingContext) {
@@ -1335,6 +1383,8 @@ function updateTemperature(delta, time) {
     state.temperature += delta * 0.01;
   } else if (state.level >= 4 || state.kilnRegulated) {
     state.temperature += (900 - state.temperature) * Math.min(delta / 1800, 1);
+  } else if (state.level === 1) {
+    state.temperature += (900 - state.temperature) * Math.min(delta / 3200, 1);
   } else if (time < state.stokeUntil) {
     state.temperature += delta * 0.025;
   } else {
@@ -1411,31 +1461,43 @@ function updateCoreStability(delta) {
     state.coresFailed = true;
     state.player.keys.clear();
     state.matchResult = 'incorrect';
-    state.matchFeedback = overheated ? 'GAME OVER · CORE OVERHEATED' : 'CORES FRACTURED · RETRY LEVEL 1';
+    state.matchFeedback = overheated ? 'GAME OVER · CORE OVERHEATED' : `CORES FRACTURED · RETRY LEVEL ${state.level}`;
     coreStabilityStatus.textContent = overheated
       ? 'GAME OVER · CORE OVERHEATED · RETRY'
       : 'CORE FAILURE · RETRY TO RESTART';
     coreStabilityStatus.classList.add('is-critical');
     updateMatchDisplay();
+    showEndScreen(false);
   }
   statusMark.classList.toggle('is-core-failed', state.coresFailed);
 }
 
 function retryLevel() {
-  state.temperature = 680;
+  state.gameWon = false;
+  state.temperature = state.level > 1 ? 900 : 850;
   state.stokeUntil = 0;
   state.lastTime = 0;
   state.coresFailed = false;
   state.coreStability = 100;
   state.matchScore = 0;
-  state.player.x = 0.77;
-  state.player.y = 0.93;
+  state.sparks = [];
+  state.player.x = 0.7;
+  state.player.y = 0.74;
   state.player.velocityX = 0;
   state.player.velocityY = 0;
   state.player.keys.clear();
+  state.player.facing = 1;
   retryButton.textContent = `Retry Level ${state.level}`;
   beginLevel(state.level);
   updateCoreStability(0);
+  endScreen.hidden = true;
+  state.gameStarted = true;
+  gameScreen.hidden = false;
+  titleScreen.classList.add('is-leaving');
+  titleScreen.setAttribute('aria-hidden', 'true');
+  window.clearTimeout(titleHideTimer);
+  titleHideTimer = window.setTimeout(() => { titleScreen.hidden = true; }, 520);
+  startGameLoop();
 }
 
 function playerCollides(x, y, width, height, radius) {
@@ -1468,8 +1530,8 @@ function playerCollides(x, y, width, height, radius) {
   const spriteBounds = {
     left: player.x - player.width / 2,
     right: player.x + player.width / 2,
-    top: player.y - player.height,
-    bottom: player.y,
+    top: player.y - player.height / 2,
+    bottom: player.y + player.height / 2,
   };
   const { x: pyrometerX, y: pyrometerY, scale: pyrometerScale } = getPyrometerLayout(width, height);
   obstacles.push({
@@ -1565,31 +1627,61 @@ function updatePlayer(delta, width, height, time) {
 }
 
 function gameLoop(time) {
+  gameLoopFrame = 0;
+  if (!state.gameStarted || state.coresFailed || state.gameWon) return;
   const delta = Math.min(time - state.lastTime || 0, 50);
   state.lastTime = time;
   updatePlayer(delta, canvas.clientWidth, canvas.clientHeight, time);
   updateTemperature(delta, time);
   drawForge(time);
-  window.requestAnimationFrame(gameLoop);
+  gameLoopFrame = window.requestAnimationFrame(gameLoop);
+}
+
+function startGameLoop() {
+  if (gameLoopFrame) window.cancelAnimationFrame(gameLoopFrame);
+  gameLoopFrame = window.requestAnimationFrame(gameLoop);
 }
 
 function titleLoop(time) {
+  titleLoopFrame = 0;
   if (state.gameStarted) return;
   drawForge(time, titleCanvas, titleContext);
-  window.requestAnimationFrame(titleLoop);
+  titleLoopFrame = window.requestAnimationFrame(titleLoop);
+}
+
+function startTitleLoop() {
+  if (titleLoopFrame) window.cancelAnimationFrame(titleLoopFrame);
+  titleLoopFrame = window.requestAnimationFrame(titleLoop);
 }
 
 function startGame() {
-  if (state.gameStarted) return;
+  if (state.gameStarted && !state.coresFailed && !state.gameWon) return;
+  state.gameStarted = true;
+  state.level = Number(levelSelect.value);
+  state.coresFailed = false;
+  state.gameWon = false;
+  state.temperature = state.level > 1 ? 900 : 850;
+  state.coreStability = 100;
+  state.sparks = [];
+  state.stokeUntil = 0;
+  state.player.x = 0.7;
+  state.player.y = 0.74;
+  state.player.velocityX = 0;
+  state.player.velocityY = 0;
+  state.player.keys.clear();
+  state.player.facing = 1;
+  beginLevel(state.level);
   state.gameStarted = true;
   state.lastTime = 0;
+  endScreen.hidden = true;
   startButton.disabled = true;
   gameScreen.hidden = false;
   resizeCanvas();
-  window.requestAnimationFrame(gameLoop);
+  startGameLoop();
   titleScreen.classList.add('is-leaving');
   titleScreen.setAttribute('aria-hidden', 'true');
-  window.setTimeout(() => {
+  window.clearTimeout(titleHideTimer);
+  titleHideTimer = window.setTimeout(() => {
     titleScreen.hidden = true;
   }, 520);
 }
@@ -1609,6 +1701,7 @@ function stokeFire() {
 stokeButton.addEventListener('click', stokeFire);
 const movementCodes = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
 window.addEventListener('keydown', (event) => {
+  if (state.gameStarted && (state.coresFailed || state.gameWon)) return;
   if (state.gameStarted && !event.repeat && /^Digit[1-4]$/.test(event.code)) {
     selectFilament(Number(event.code.slice(-1)) - 1, true);
   }
@@ -1627,7 +1720,7 @@ window.addEventListener('keydown', (event) => {
   }
 });
 canvas.addEventListener('click', (event) => {
-  if (!state.gameStarted) return;
+  if (!state.gameStarted || state.coresFailed || state.gameWon) return;
   const bounds = canvas.getBoundingClientRect();
   const x = event.clientX - bounds.left;
   const y = event.clientY - bounds.top;
@@ -1672,8 +1765,18 @@ document.querySelector('#year').textContent = new Date().getFullYear();
 
 startButton.addEventListener('click', startGame);
 retryButton.addEventListener('click', retryLevel);
+restartButton.addEventListener('click', retryLevel);
+endRestartButton.addEventListener('click', () => {
+  if (state.gameWon) {
+    state.level = 1;
+    levelSelect.value = '1';
+  }
+  retryLevel();
+});
+endLevelSelectButton.addEventListener('click', showLevelSelect);
+inGameLevelSelectButton.addEventListener('click', showLevelSelect);
 updateGravityHud();
 updateMatchDisplay();
 updateCoreStability(0);
 resizeCanvas(titleCanvas, titleContext);
-window.requestAnimationFrame(titleLoop);
+startTitleLoop();
