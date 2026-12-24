@@ -35,6 +35,9 @@ const levelTargets = {
   5: [2, 0, 3, 1, 2, 0],
   6: [1, 3, 0, 2, 3, 1, 0],
   7: [0, 2, 1, 3, 0, 1, 2, 3],
+  8: [3, 0, 2, 1, 3, 2, 0, 1, 2],
+  9: [1, 3, 0, 2, 1, 0, 3, 2, 0, 1],
+  10: [2, 0, 3, 1, 2, 1, 0, 3, 1, 2, 0, 3],
 };
 const levelInstructions = {
   1: 'LEVEL 1 · MATCH THE COLORS',
@@ -44,6 +47,9 @@ const levelInstructions = {
   5: 'LEVEL 5 · COOLING GALLERY · SIX READINGS',
   6: 'LEVEL 6 · UPPER FOUNDRY · SEVEN READINGS',
   7: 'LEVEL 7 · MASTER FORGE · STOKE BETWEEN READINGS',
+  8: 'LEVEL 8 · SLAG VAULT · NINE READINGS',
+  9: 'LEVEL 9 · TWIN-FURNACE HALL · TEN READINGS',
+  10: 'LEVEL 10 · CROWN FORGE · TWELVE READINGS',
 };
 const levelRules = {
   1: { turnEvery: 0, draftCount: 0, pyrometerEachRead: false, stokeBetweenReads: false },
@@ -53,6 +59,9 @@ const levelRules = {
   5: { turnEvery: 4, draftCount: 4, pyrometerEachRead: true, stokeBetweenReads: false },
   6: { turnEvery: 3, draftCount: 5, pyrometerEachRead: true, stokeBetweenReads: false },
   7: { turnEvery: 2, draftCount: 5, pyrometerEachRead: true, stokeBetweenReads: true },
+  8: { turnEvery: 2, draftCount: 6, pyrometerEachRead: true, stokeBetweenReads: false },
+  9: { turnEvery: 2, draftCount: 7, pyrometerEachRead: true, stokeBetweenReads: true },
+  10: { turnEvery: 1, draftCount: 8, pyrometerEachRead: true, stokeBetweenReads: true },
 };
 const pyrometerFilaments = [
   { name: 'RED', color: '#ff463d', glow: '#ff2d22' },
@@ -236,7 +245,7 @@ function drawRoomVariant(width, height, drawingContext) {
       drawingContext.fillStyle = '#7a776c';
       drawingContext.fillRect(width * x - 14, height * 0.2, 28, 7);
     }
-  } else {
+  } else if (state.level === 7) {
     drawingContext.fillStyle = '#1b1611';
     drawingContext.fillRect(width * 0.1, 0, width * 0.8, height * 0.66);
     drawingContext.strokeStyle = '#ba976a99';
@@ -254,6 +263,70 @@ function drawRoomVariant(width, height, drawingContext) {
       const x = width * (0.2 + index * 0.1);
       drawingContext.fillRect(x, height * 0.11, 3, height * 0.14);
     }
+  } else if (state.level === 8) {
+    drawingContext.fillStyle = '#20191b';
+    drawingContext.fillRect(width * 0.08, height * 0.16, width * 0.84, height * 0.49);
+    drawingContext.fillStyle = '#493638';
+    drawingContext.fillRect(width * 0.1, height * 0.18, width * 0.8, height * 0.45);
+    drawingContext.fillStyle = '#201b1b';
+    drawingContext.fillRect(width * 0.13, height * 0.22, width * 0.74, height * 0.39);
+    drawingContext.fillStyle = '#59413a';
+    for (let index = 0; index < 6; index += 1) {
+      const x = width * (0.16 + index * 0.125);
+      drawingContext.beginPath();
+      drawingContext.moveTo(x, height * 0.63);
+      drawingContext.lineTo(x + width * 0.08, height * 0.45);
+      drawingContext.lineTo(x + width * 0.15, height * 0.63);
+      drawingContext.fill();
+    }
+    drawingContext.strokeStyle = '#d27a4b99';
+    drawingContext.beginPath();
+    drawingContext.moveTo(width * 0.16, height * 0.2);
+    drawingContext.lineTo(width * 0.16, height * 0.5);
+    drawingContext.moveTo(width * 0.84, height * 0.2);
+    drawingContext.lineTo(width * 0.84, height * 0.5);
+    drawingContext.stroke();
+  } else if (state.level === 9) {
+    drawingContext.fillStyle = '#182322';
+    drawingContext.fillRect(width * 0.08, height * 0.16, width * 0.84, height * 0.49);
+    drawingContext.fillStyle = '#45605a';
+    drawingContext.fillRect(width * 0.1, height * 0.18, width * 0.8, height * 0.45);
+    drawingContext.fillStyle = '#15201f';
+    drawingContext.fillRect(width * 0.13, height * 0.22, width * 0.74, height * 0.39);
+    drawingContext.fillStyle = '#263330';
+    for (const x of [0.27, 0.73]) {
+      drawingContext.beginPath();
+      drawingContext.arc(width * x, height * 0.46, height * 0.19, Math.PI, 0);
+      drawingContext.lineTo(width * (x + 0.16), height * 0.63);
+      drawingContext.lineTo(width * (x - 0.16), height * 0.63);
+      drawingContext.closePath();
+      drawingContext.fill();
+    }
+    drawingContext.strokeStyle = '#9dc4ad88';
+    drawingContext.beginPath();
+    drawingContext.moveTo(width * 0.5, height * 0.19);
+    drawingContext.lineTo(width * 0.5, height * 0.63);
+    drawingContext.stroke();
+  } else {
+    drawingContext.fillStyle = '#211c16';
+    drawingContext.fillRect(width * 0.06, height * 0.13, width * 0.88, height * 0.52);
+    drawingContext.fillStyle = '#654d30';
+    drawingContext.fillRect(width * 0.08, height * 0.16, width * 0.84, height * 0.48);
+    drawingContext.fillStyle = '#1b1813';
+    drawingContext.fillRect(width * 0.12, height * 0.2, width * 0.76, height * 0.43);
+    drawingContext.strokeStyle = '#e2bb7f';
+    drawingContext.lineWidth = Math.max(5, width * 0.012);
+    drawingContext.beginPath();
+    drawingContext.moveTo(width * 0.1, height * 0.61);
+    drawingContext.lineTo(width * 0.1, height * 0.31);
+    drawingContext.quadraticCurveTo(width * 0.5, -height * 0.22, width * 0.9, height * 0.31);
+    drawingContext.lineTo(width * 0.9, height * 0.61);
+    drawingContext.stroke();
+    drawingContext.fillStyle = '#f3bb69';
+    for (let index = 0; index < 9; index += 1) {
+      const x = width * (0.12 + index * 0.095);
+      drawingContext.fillRect(x, height * 0.15, 3, height * 0.13);
+    }
   }
   drawingContext.restore();
 }
@@ -268,6 +341,9 @@ function drawBrickwork(width, height, drawingContext) {
       5: ['#294347', '#365a5d'],
       6: ['#3f3930', '#554b3c'],
       7: ['#493a2b', '#655039'],
+      8: ['#443536', '#644b45'],
+      9: ['#354244', '#4f625d'],
+      10: ['#493d2d', '#765d3b'],
     }[state.level]
     : ['#5a493a', '#604c3b'];
   const mortar = drawingContext.createLinearGradient(0, 0, width, wallHeight);
@@ -692,7 +768,9 @@ function selectFilament(index, focusButton = false) {
       ? 6
       : state.level === 6
       ? 4
-      : 2;
+      : state.level <= 8
+      ? 2
+      : 1;
     state.temperature = clamp(state.temperature + heatGain, MIN_KILN_TEMPERATURE, MAX_KILN_TEMPERATURE);
     state.matchResult = 'correct';
     const levelComplete = state.matchedNodes.every(Boolean);
@@ -749,7 +827,7 @@ function beginLevel(level) {
 }
 
 function completeLevel() {
-  if (state.level < 7) {
+  if (state.level < 10) {
     const nextLevel = state.level + 1;
     beginLevel(nextLevel);
     state.matchFeedback = `LEVEL ${nextLevel} · ${nextLevel === 2 ? 'GRAVITY ROTATION ENABLED' : levelRules[nextLevel].stokeBetweenReads ? 'STOKE BETWEEN READINGS' : `${levelTargets[nextLevel].length} NODE CHALLENGE`}`;
@@ -761,7 +839,7 @@ function completeLevel() {
   state.pyrometerActive = true;
   state.matchFeedback = 'FORGE MASTERED · ALL LEVELS COMPLETE';
   state.matchResult = 'correct';
-  levelInstruction.textContent = 'LEVEL 7 COMPLETE · FORGE MASTERED';
+  levelInstruction.textContent = 'LEVEL 10 COMPLETE · FORGE MASTERED';
   updateMatchDisplay();
 }
 
@@ -1189,6 +1267,9 @@ function getCharcoalDraftPositions(width, height, time) {
     { lane: 0.83, amplitude: 0.36, speed: 0.00059, phase: 4.1, radius: 15 },
     { lane: 0.74, amplitude: 0.23, speed: 0.0007, phase: 1.2, radius: 14 },
     { lane: 0.86, amplitude: 0.4, speed: 0.00082, phase: 3.3, radius: 13 },
+    { lane: 0.8, amplitude: 0.18, speed: 0.00091, phase: 2.7, radius: 12 },
+    { lane: 0.92, amplitude: 0.2, speed: 0.00076, phase: 5.2, radius: 13 },
+    { lane: 0.7, amplitude: 0.32, speed: 0.00098, phase: 0.8, radius: 12 },
   ];
   const drafts = [...charcoalDrafts, ...additionalDrafts].slice(0, levelRules[state.level].draftCount);
   const speedScale = 1 + Math.max(0, state.level - 2) * 0.12;
