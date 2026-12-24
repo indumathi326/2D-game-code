@@ -17,6 +17,8 @@ const retryButton = document.querySelector('#retry-button');
 const heatStatus = document.querySelector('#heat-status');
 const gravityDirectionValue = document.querySelector('#gravity-direction');
 const gravityActionCount = document.querySelector('#gravity-action-count');
+const currentLevelValue = document.querySelector('#current-level-value');
+const validActionValue = document.querySelector('#valid-action-value');
 const statusMark = document.querySelector('#status-mark');
 const stokeButton = document.querySelector('#stoke-button');
 const matchFeedback = document.querySelector('#match-feedback');
@@ -80,7 +82,9 @@ function updateGravityHud() {
   const direction = gravityDirections[state.gravityDirection];
   const actionsUntilTurn = 5 - (state.validActions % 5);
   gravityDirectionValue.textContent = `${direction.arrow} ${direction.label}`;
-  gravityActionCount.textContent = `VALID ACTIONS ${state.validActions} · TURN IN ${actionsUntilTurn}`;
+  gravityActionCount.textContent = `TURN IN ${actionsUntilTurn}`;
+  validActionValue.textContent = String(state.validActions);
+  currentLevelValue.textContent = String(state.level).padStart(2, '0');
 }
 
 function registerPlayerAction() {
@@ -469,9 +473,12 @@ function drawPyrometer(width, height, time, drawingContext) {
 
 function isPlayerNearPyrometer(width, height) {
   const { x, y, scale } = getPyrometerLayout(width, height);
-  const playerX = state.player.x * width;
-  const playerY = state.player.y * height;
-  return Math.hypot(playerX - x, playerY - y) <= 142 * scale;
+  const player = getPlayerSpriteBounds(state.player.x * width, state.player.y * height, width, height);
+  const frameWidth = 112 * scale;
+  const frameHeight = 158 * scale;
+  const horizontalGap = Math.max(0, Math.abs(player.x - x) - player.width / 2 - frameWidth / 2);
+  const verticalGap = Math.max(0, Math.abs((player.y - player.height / 2) - y) - player.height / 2 - frameHeight / 2);
+  return Math.hypot(horizontalGap, verticalGap) <= 14 * scale;
 }
 
 function getFilamentAt(x, y, width, height) {
@@ -534,6 +541,7 @@ function selectFilament(index, focusButton = false) {
       state.pyrometerActive = true;
       state.level = 2;
       state.levelStartedAt = performance.now();
+      updateGravityHud();
       levelInstruction.textContent = 'LEVEL 2 · AVOID CHARCOAL DRAFTS';
       state.matchFeedback = 'DODGE THE MOVING CHARCOAL DRAFTS';
       state.matchResult = '';
@@ -1147,6 +1155,7 @@ function retryLevel() {
 }
 
 function playerCollides(x, y, width, height, radius) {
+  const player = getPlayerSpriteBounds(x, y, width, height);
   const anvilScale = Math.min(width / 650, 1.25);
   const bellowsScale = clamp(width / 1000, 0.48, 1.12);
   const centerX = width * 0.5;
@@ -1172,19 +1181,43 @@ function playerCollides(x, y, width, height, radius) {
     },
   ];
 
-  return obstacles.some((obstacle) => {
-    const nearestX = clamp(x, obstacle.left, obstacle.right);
-    const nearestY = clamp(y, obstacle.top, obstacle.bottom);
-    const distanceX = x - nearestX;
-    const distanceY = y - nearestY;
-    return distanceX * distanceX + distanceY * distanceY < radius * radius;
+  const spriteBounds = {
+    left: player.x - player.width / 2,
+    right: player.x + player.width / 2,
+    top: player.y - player.height,
+    bottom: player.y,
+  };
+  const { x: pyrometerX, y: pyrometerY, scale: pyrometerScale } = getPyrometerLayout(width, height);
+  obstacles.push({
+    left: pyrometerX - 56 * pyrometerScale,
+    right: pyrometerX + 56 * pyrometerScale,
+    top: pyrometerY - 79 * pyrometerScale,
+    bottom: pyrometerY + 79 * pyrometerScale,
   });
+
+  return obstacles.some((obstacle) => spriteBounds.left < obstacle.right
+    && spriteBounds.right > obstacle.left
+    && spriteBounds.top < obstacle.bottom
+    && spriteBounds.bottom > obstacle.top);
+}
+
+function getPlayerSpriteBounds(x, y, width, height) {
+  const scale = clamp(height / 440, 0.5, 0.92);
+  return { x, y: y - 78 * scale, width: 96 * scale, height: 162 * scale };
 }
 
 function charcoalDraftOverlap(x, y, width, height, radius, time) {
+  const player = getPlayerSpriteBounds(x, y, width, height);
+  const left = player.x - player.width / 2;
+  const right = player.x + player.width / 2;
+  const top = player.y - player.height / 2;
+  const bottom = player.y + player.height / 2;
   return getCharcoalDraftPositions(width, height, time).reduce((overlap, draft) => {
-    const penetration = radius + draft.radius - Math.hypot(x - draft.x, y - draft.y);
-    return Math.max(overlap, penetration);
+    const nearestX = clamp(draft.x, left, right);
+    const nearestY = clamp(draft.y, top, bottom);
+    const normalizedX = (nearestX - draft.x) / (draft.radius * 1.35);
+    const normalizedY = (nearestY - draft.y) / (draft.radius * 0.62);
+    return normalizedX * normalizedX + normalizedY * normalizedY < 1 ? 1 : overlap;
   }, 0);
 }
 

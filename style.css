@@ -697,6 +697,26 @@ h1 span {
   font-size: 7px;
 }
 
+.run-readout {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.run-readout > div {
+  display: grid;
+  gap: 3px;
+}
+
+.run-readout strong {
+  color: #e8bd83;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+}
+
 .stoke-button {
   display: inline-flex;
   min-height: 46px;
@@ -826,7 +846,13 @@ h1 span {
 
   .controls-info {
     flex: 1 1 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
+    row-gap: 12px;
+  }
+
+  .run-readout {
+    gap: 12px;
   }
 
   .stoke-button {
