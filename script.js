@@ -15,6 +15,8 @@ const coreStabilityFill = document.querySelector('#core-stability-fill');
 const coreStabilityStatus = document.querySelector('#core-stability-status');
 const retryButton = document.querySelector('#retry-button');
 const heatStatus = document.querySelector('#heat-status');
+const gravityDirectionValue = document.querySelector('#gravity-direction');
+const gravityActionCount = document.querySelector('#gravity-action-count');
 const statusMark = document.querySelector('#status-mark');
 const stokeButton = document.querySelector('#stoke-button');
 const matchFeedback = document.querySelector('#match-feedback');
@@ -30,6 +32,12 @@ const pyrometerFilaments = [
 ];
 const MIN_KILN_TEMPERATURE = 350;
 const MAX_KILN_TEMPERATURE = 1050;
+const gravityDirections = [
+  { label: 'DOWN', arrow: '↓', x: 0, y: 1 },
+  { label: 'LEFT', arrow: '←', x: -1, y: 0 },
+  { label: 'UP', arrow: '↑', x: 0, y: -1 },
+  { label: 'RIGHT', arrow: '→', x: 1, y: 0 },
+];
 
 const state = {
   temperature: 680,
@@ -44,18 +52,41 @@ const state = {
   kilnRegulated: false,
   coreStability: 100,
   coresFailed: false,
+  validActions: 0,
+  gravityDirection: 0,
   matchScore: 0,
   matchFeedback: 'MATCH NODE 1 TO BEGIN',
   matchResult: '',
   player: {
     x: 0.77,
     y: 0.93,
+    velocityX: 0,
+    velocityY: 0,
     facing: 1,
     keys: new Set(),
   },
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function updateGravityHud() {
+  const direction = gravityDirections[state.gravityDirection];
+  const actionsUntilTurn = 5 - (state.validActions % 5);
+  gravityDirectionValue.textContent = `${direction.arrow} ${direction.label}`;
+  gravityActionCount.textContent = `VALID ACTIONS ${state.validActions} · TURN IN ${actionsUntilTurn}`;
+}
+
+function registerPlayerAction() {
+  if (!state.gameStarted || state.coresFailed) return;
+
+  state.validActions += 1;
+  if (state.validActions % 5 === 0) {
+    state.gravityDirection = (state.gravityDirection + 1) % gravityDirections.length;
+    state.player.velocityX = 0;
+    state.player.velocityY = 0;
+  }
+  updateGravityHud();
+}
 
 function resizeCanvas(targetCanvas = canvas, targetContext = context) {
   const bounds = targetCanvas.getBoundingClientRect();
@@ -450,7 +481,9 @@ function getFilamentAt(x, y, width, height) {
 }
 
 function togglePyrometer() {
+  if (state.coresFailed) return;
   state.pyrometerActive = !state.pyrometerActive;
+  registerPlayerAction();
 }
 
 function updateMatchDisplay() {
@@ -477,6 +510,7 @@ function updateMatchDisplay() {
 
 function selectFilament(index, focusButton = false) {
   if (state.kilnRegulated || state.coresFailed) return;
+  registerPlayerAction();
   state.selectedFilament = index;
   const nodeIndex = state.matchedNodes.findIndex((matched) => !matched);
   if (index === state.targetFilaments[nodeIndex]) {
@@ -1017,12 +1051,17 @@ function retryLevel() {
   state.kilnRegulated = false;
   state.coresFailed = false;
   state.coreStability = 100;
+  state.validActions = 0;
+  state.gravityDirection = 0;
   state.matchScore = 0;
   state.matchFeedback = 'MATCH NODE 1 TO BEGIN';
   state.matchResult = '';
   state.player.x = 0.77;
   state.player.y = 0.93;
+  state.player.velocityX = 0;
+  state.player.velocityY = 0;
   state.player.keys.clear();
+  updateGravityHud();
   updateMatchDisplay();
   updateCoreStability(0);
 }
@@ -1063,13 +1102,17 @@ function playerCollides(x, y, width, height, radius) {
 }
 
 function updatePlayer(delta, width, height) {
+  if (state.coresFailed) return;
+
   const keys = state.player.keys;
   const horizontal = Number(keys.has('ArrowRight') || keys.has('KeyD')) - Number(keys.has('ArrowLeft') || keys.has('KeyA'));
   const vertical = Number(keys.has('ArrowDown') || keys.has('KeyS')) - Number(keys.has('ArrowUp') || keys.has('KeyW'));
-  if (horizontal === 0 && vertical === 0) return;
-
-  const magnitude = Math.hypot(horizontal, vertical);
-  const speed = 190 * Math.min(delta, 50) / 1000 / magnitude;
+  const elapsed = Math.min(delta, 50) / 1000;
+  const gravity = gravityDirections[state.gravityDirection];
+  const gravityAcceleration = 720;
+  const terminalSpeed = 260;
+  state.player.velocityX = clamp(state.player.velocityX + gravity.x * gravityAcceleration * elapsed, -terminalSpeed, terminalSpeed);
+  state.player.velocityY = clamp(state.player.velocityY + gravity.y * gravityAcceleration * elapsed, -terminalSpeed, terminalSpeed);
   const scale = clamp(height / 440, 0.5, 0.92);
   const radius = 12 * scale;
   const margin = 50 * scale;
@@ -1077,19 +1120,24 @@ function updatePlayer(delta, width, height) {
   const maxX = 1 - margin / width;
   const minY = 0.7 + radius / height;
   const maxY = 0.97 - radius / height;
-  const deltaX = horizontal * speed;
-  const deltaY = vertical * speed;
+  const deltaX = (horizontal * 190 + state.player.velocityX) * elapsed;
+  const deltaY = (vertical * 190 + state.player.velocityY) * elapsed;
 
   if (horizontal !== 0) state.player.facing = Math.sign(horizontal);
+  else if (state.player.velocityX !== 0) state.player.facing = Math.sign(state.player.velocityX);
 
   const nextX = clamp(state.player.x + deltaX / width, minX, maxX);
   if (!playerCollides(nextX * width, state.player.y * height, width, height, radius)) {
     state.player.x = nextX;
+  } else {
+    state.player.velocityX = 0;
   }
 
   const nextY = clamp(state.player.y + deltaY / height, minY, maxY);
   if (!playerCollides(state.player.x * width, nextY * height, width, height, radius)) {
     state.player.y = nextY;
+  } else {
+    state.player.velocityY = 0;
   }
 }
 
@@ -1124,8 +1172,9 @@ function startGame() {
 }
 
 function stokeFire() {
-  if (state.kilnRegulated || state.temperature >= MAX_KILN_TEMPERATURE) return;
+  if (state.coresFailed || state.kilnRegulated || state.temperature >= MAX_KILN_TEMPERATURE) return;
   state.stokeUntil = performance.now() + 900;
+  registerPlayerAction();
 }
 
 stokeButton.addEventListener('click', stokeFire);
@@ -1138,11 +1187,12 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     togglePyrometer();
   }
-  if (state.gameStarted && movementCodes.has(event.code)) {
+  if (state.gameStarted && !state.coresFailed && movementCodes.has(event.code)) {
     event.preventDefault();
+    if (!event.repeat && !state.player.keys.has(event.code)) registerPlayerAction();
     state.player.keys.add(event.code);
   }
-  if (state.gameStarted && event.code === 'Space' && event.target !== stokeButton) {
+  if (state.gameStarted && !event.repeat && event.code === 'Space' && event.target !== stokeButton) {
     event.preventDefault();
     stokeFire();
   }
@@ -1193,6 +1243,7 @@ document.querySelector('#year').textContent = new Date().getFullYear();
 
 startButton.addEventListener('click', startGame);
 retryButton.addEventListener('click', retryLevel);
+updateGravityHud();
 updateMatchDisplay();
 updateCoreStability(0);
 resizeCanvas(titleCanvas, titleContext);

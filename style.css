@@ -662,6 +662,13 @@ h1 span {
   min-height: 93px;
 }
 
+.controls-info {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: clamp(16px, 4vw, 42px);
+}
+
 .target-readout strong {
   display: block;
   margin-top: 5px;
@@ -669,6 +676,25 @@ h1 span {
   font-family: 'Barlow Condensed', sans-serif;
   font-size: 21px;
   font-weight: 500;
+}
+
+.gravity-readout {
+  display: grid;
+  gap: 3px;
+}
+
+.gravity-readout strong {
+  color: #e8bd83;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.gravity-readout > span:last-child {
+  color: #a6a69d;
+  font-family: 'DM Mono', monospace;
+  font-size: 7px;
 }
 
 .stoke-button {
@@ -791,6 +817,20 @@ h1 span {
   .controls-row {
     padding-right: 15px;
     padding-left: 15px;
+  }
+
+  .controls-row {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+
+  .controls-info {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .stoke-button {
+    margin-left: auto;
   }
 
   .kiln-meter-panel {
