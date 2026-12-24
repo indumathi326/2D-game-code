@@ -20,6 +20,7 @@ const gravityActionCount = document.querySelector('#gravity-action-count');
 const statusMark = document.querySelector('#status-mark');
 const stokeButton = document.querySelector('#stoke-button');
 const matchFeedback = document.querySelector('#match-feedback');
+const levelInstruction = document.querySelector('#level-instruction');
 const filamentChoiceButtons = [...document.querySelectorAll('.filament-choice')];
 const targetNodeElements = [document.querySelector('#target-node-1'), document.querySelector('#target-node-2')];
 const targetColorElements = [document.querySelector('#target-color-1'), document.querySelector('#target-color-2')];
@@ -38,6 +39,10 @@ const gravityDirections = [
   { label: 'UP', arrow: '↑', x: 0, y: -1 },
   { label: 'RIGHT', arrow: '→', x: 1, y: 0 },
 ];
+const charcoalDrafts = [
+  { lane: 0.78, amplitude: 0.27, speed: 0.00048, phase: 0, radius: 18 },
+  { lane: 0.9, amplitude: 0.3, speed: 0.00036, phase: 2.4, radius: 16 },
+];
 
 const state = {
   temperature: 680,
@@ -54,6 +59,8 @@ const state = {
   coresFailed: false,
   validActions: 0,
   gravityDirection: 0,
+  level: 1,
+  levelStartedAt: 0,
   matchScore: 0,
   matchFeedback: 'MATCH NODE 1 TO BEGIN',
   matchResult: '',
@@ -118,6 +125,7 @@ function drawForge(time, targetCanvas = canvas, drawingContext = context) {
   drawKilnCores(width, height, time, drawingContext);
   drawBellows(width, height, drawingContext);
   drawAnvil(width, height, drawingContext);
+  drawCharcoalDrafts(width, height, time, drawingContext);
   drawBlacksmith(width, height, time, drawingContext);
   drawSparks(width, height, time, drawingContext);
 }
@@ -522,7 +530,14 @@ function selectFilament(index, focusButton = false) {
     state.matchFeedback = state.kilnRegulated
       ? 'KILN REGULATED · +110°C'
       : `NODE ${nodeIndex + 1} LOCKED · +75°C`;
-    if (state.kilnRegulated) state.pyrometerActive = true;
+    if (state.kilnRegulated) {
+      state.pyrometerActive = true;
+      state.level = 2;
+      state.levelStartedAt = performance.now();
+      levelInstruction.textContent = 'LEVEL 2 · AVOID CHARCOAL DRAFTS';
+      state.matchFeedback = 'DODGE THE MOVING CHARCOAL DRAFTS';
+      state.matchResult = '';
+    }
   } else {
     state.temperature = clamp(state.temperature - 40, MIN_KILN_TEMPERATURE, MAX_KILN_TEMPERATURE);
     state.matchResult = 'incorrect';
@@ -953,6 +968,68 @@ function drawSparks(width, height, time, drawingContext) {
   drawingContext.globalAlpha = 1;
 }
 
+function getCharcoalDraftPositions(width, height, time) {
+  if (state.level < 2) return [];
+
+  const elapsed = Math.max(0, time - state.levelStartedAt);
+  const scale = clamp(width / 1000, 0.48, 1.12);
+  return charcoalDrafts.map((draft) => {
+    const phase = elapsed * draft.speed + draft.phase;
+    return {
+      x: width * (0.5 + Math.sin(phase) * draft.amplitude),
+      y: height * (draft.lane + Math.sin(phase * 0.55) * 0.007),
+      radius: draft.radius * scale,
+      direction: Math.cos(phase) >= 0 ? 1 : -1,
+    };
+  });
+}
+
+function drawCharcoalDrafts(width, height, time, drawingContext) {
+  for (const draft of getCharcoalDraftPositions(width, height, time)) {
+    const { x, y, radius, direction } = draft;
+    drawingContext.save();
+    drawingContext.translate(x, y);
+    drawingContext.scale(direction, 1);
+
+    const glow = drawingContext.createRadialGradient(-radius * 0.15, 0, radius * 0.1, 0, 0, radius * 2.1);
+    glow.addColorStop(0, 'rgba(242, 100, 43, 0.62)');
+    glow.addColorStop(0.42, 'rgba(120, 46, 25, 0.34)');
+    glow.addColorStop(1, 'rgba(37, 30, 25, 0)');
+    drawingContext.fillStyle = glow;
+    drawingContext.fillRect(-radius * 2.2, -radius * 1.2, radius * 4.4, radius * 2.4);
+
+    drawingContext.fillStyle = 'rgba(30, 27, 24, 0.88)';
+    drawingContext.beginPath();
+    drawingContext.ellipse(-radius * 0.12, 0, radius * 1.35, radius * 0.62, -0.08, 0, Math.PI * 2);
+    drawingContext.fill();
+    drawingContext.beginPath();
+    drawingContext.ellipse(-radius * 0.82, -radius * 0.3, radius * 0.68, radius * 0.35, -0.3, 0, Math.PI * 2);
+    drawingContext.fill();
+
+    drawingContext.strokeStyle = `rgba(255, 156, 83, ${0.76 + Math.sin(time * 0.012) * 0.18})`;
+    drawingContext.lineWidth = Math.max(1.2, radius * 0.1);
+    drawingContext.setLineDash([radius * 0.34, radius * 0.24]);
+    drawingContext.lineDashOffset = -time * 0.012;
+    drawingContext.beginPath();
+    drawingContext.ellipse(0, 0, radius * 1.62, radius * 0.9, 0, 0, Math.PI * 2);
+    drawingContext.stroke();
+    drawingContext.setLineDash([]);
+
+    drawingContext.strokeStyle = 'rgba(255, 156, 83, 0.96)';
+    drawingContext.lineWidth = Math.max(1, radius * 0.08);
+    drawingContext.beginPath();
+    drawingContext.moveTo(-radius * 1.3, 0);
+    drawingContext.lineTo(radius * 0.95, 0);
+    drawingContext.stroke();
+
+    drawingContext.fillStyle = '#f18a4d';
+    drawingContext.beginPath();
+    drawingContext.arc(radius * 0.5, -radius * 0.05, radius * 0.17, 0, Math.PI * 2);
+    drawingContext.fill();
+    drawingContext.restore();
+  }
+}
+
 function updateTemperature(delta, time) {
   if (state.kilnRegulated) {
     state.temperature += (900 - state.temperature) * Math.min(delta / 1800, 1);
@@ -1053,6 +1130,8 @@ function retryLevel() {
   state.coreStability = 100;
   state.validActions = 0;
   state.gravityDirection = 0;
+  state.level = 1;
+  state.levelStartedAt = 0;
   state.matchScore = 0;
   state.matchFeedback = 'MATCH NODE 1 TO BEGIN';
   state.matchResult = '';
@@ -1061,6 +1140,7 @@ function retryLevel() {
   state.player.velocityX = 0;
   state.player.velocityY = 0;
   state.player.keys.clear();
+  levelInstruction.textContent = 'LEVEL 1 · MATCH BOTH NODES';
   updateGravityHud();
   updateMatchDisplay();
   updateCoreStability(0);
@@ -1101,7 +1181,22 @@ function playerCollides(x, y, width, height, radius) {
   });
 }
 
-function updatePlayer(delta, width, height) {
+function charcoalDraftOverlap(x, y, width, height, radius, time) {
+  return getCharcoalDraftPositions(width, height, time).reduce((overlap, draft) => {
+    const penetration = radius + draft.radius - Math.hypot(x - draft.x, y - draft.y);
+    return Math.max(overlap, penetration);
+  }, 0);
+}
+
+function canMovePlayerTo(x, y, currentX, currentY, width, height, radius, time) {
+  if (playerCollides(x, y, width, height, radius)) return false;
+
+  const currentOverlap = charcoalDraftOverlap(currentX, currentY, width, height, radius, time);
+  const nextOverlap = charcoalDraftOverlap(x, y, width, height, radius, time);
+  return nextOverlap <= 0 || nextOverlap < currentOverlap;
+}
+
+function updatePlayer(delta, width, height, time) {
   if (state.coresFailed) return;
 
   const keys = state.player.keys;
@@ -1137,7 +1232,7 @@ function updatePlayer(delta, width, height) {
 
   const requestedX = state.player.x + deltaX / width;
   const nextX = clamp(requestedX, minX, maxX);
-  if (requestedX !== nextX || playerCollides(nextX * width, state.player.y * height, width, height, radius)) {
+  if (requestedX !== nextX || !canMovePlayerTo(nextX * width, state.player.y * height, state.player.x * width, state.player.y * height, width, height, radius, time)) {
     state.player.velocityX = 0;
   } else {
     state.player.x = nextX;
@@ -1145,7 +1240,7 @@ function updatePlayer(delta, width, height) {
 
   const requestedY = state.player.y + deltaY / height;
   const nextY = clamp(requestedY, minY, maxY);
-  if (requestedY !== nextY || playerCollides(state.player.x * width, nextY * height, width, height, radius)) {
+  if (requestedY !== nextY || !canMovePlayerTo(state.player.x * width, nextY * height, state.player.x * width, state.player.y * height, width, height, radius, time)) {
     state.player.velocityY = 0;
   } else {
     state.player.y = nextY;
@@ -1155,7 +1250,7 @@ function updatePlayer(delta, width, height) {
 function gameLoop(time) {
   const delta = Math.min(time - state.lastTime || 0, 50);
   state.lastTime = time;
-  updatePlayer(delta, canvas.clientWidth, canvas.clientHeight);
+  updatePlayer(delta, canvas.clientWidth, canvas.clientHeight, time);
   updateTemperature(delta, time);
   drawForge(time);
   window.requestAnimationFrame(gameLoop);
