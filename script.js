@@ -1107,10 +1107,17 @@ function updatePlayer(delta, width, height) {
   const keys = state.player.keys;
   const horizontal = Number(keys.has('ArrowRight') || keys.has('KeyD')) - Number(keys.has('ArrowLeft') || keys.has('KeyA'));
   const vertical = Number(keys.has('ArrowDown') || keys.has('KeyS')) - Number(keys.has('ArrowUp') || keys.has('KeyW'));
+  let movementX = horizontal;
+  let movementY = vertical;
+  for (let turn = 0; turn < state.gravityDirection; turn += 1) {
+    const previousX = movementX;
+    movementX = -movementY;
+    movementY = previousX;
+  }
   const elapsed = Math.min(delta, 50) / 1000;
   const gravity = gravityDirections[state.gravityDirection];
-  const gravityAcceleration = 720;
-  const terminalSpeed = 260;
+  const gravityAcceleration = 600;
+  const terminalSpeed = 170;
   state.player.velocityX = clamp(state.player.velocityX + gravity.x * gravityAcceleration * elapsed, -terminalSpeed, terminalSpeed);
   state.player.velocityY = clamp(state.player.velocityY + gravity.y * gravityAcceleration * elapsed, -terminalSpeed, terminalSpeed);
   const scale = clamp(height / 440, 0.5, 0.92);
@@ -1120,24 +1127,28 @@ function updatePlayer(delta, width, height) {
   const maxX = 1 - margin / width;
   const minY = 0.7 + radius / height;
   const maxY = 0.97 - radius / height;
-  const deltaX = (horizontal * 190 + state.player.velocityX) * elapsed;
-  const deltaY = (vertical * 190 + state.player.velocityY) * elapsed;
+  const inputMagnitude = Math.hypot(movementX, movementY);
+  const movementSpeed = inputMagnitude === 0 ? 0 : 240 / inputMagnitude;
+  const deltaX = (movementX * movementSpeed + state.player.velocityX) * elapsed;
+  const deltaY = (movementY * movementSpeed + state.player.velocityY) * elapsed;
 
-  if (horizontal !== 0) state.player.facing = Math.sign(horizontal);
+  if (movementX !== 0) state.player.facing = Math.sign(movementX);
   else if (state.player.velocityX !== 0) state.player.facing = Math.sign(state.player.velocityX);
 
-  const nextX = clamp(state.player.x + deltaX / width, minX, maxX);
-  if (!playerCollides(nextX * width, state.player.y * height, width, height, radius)) {
-    state.player.x = nextX;
-  } else {
+  const requestedX = state.player.x + deltaX / width;
+  const nextX = clamp(requestedX, minX, maxX);
+  if (requestedX !== nextX || playerCollides(nextX * width, state.player.y * height, width, height, radius)) {
     state.player.velocityX = 0;
+  } else {
+    state.player.x = nextX;
   }
 
-  const nextY = clamp(state.player.y + deltaY / height, minY, maxY);
-  if (!playerCollides(state.player.x * width, nextY * height, width, height, radius)) {
-    state.player.y = nextY;
-  } else {
+  const requestedY = state.player.y + deltaY / height;
+  const nextY = clamp(requestedY, minY, maxY);
+  if (requestedY !== nextY || playerCollides(state.player.x * width, nextY * height, width, height, radius)) {
     state.player.velocityY = 0;
+  } else {
+    state.player.y = nextY;
   }
 }
 
