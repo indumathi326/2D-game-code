@@ -498,9 +498,9 @@ h1 span {
 }
 
 .target-nodes {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(48px, 1fr));
+  gap: 3px;
 }
 
 .target-node {
@@ -870,9 +870,22 @@ h1 span {
   }
 
   .match-bar {
+    flex-wrap: wrap;
     gap: 7px;
     padding-right: 10px;
     padding-left: 10px;
+  }
+
+  .match-target {
+    width: 100%;
+  }
+
+  .target-nodes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .filament-choices {
+    margin-left: auto;
   }
 
   .filament-choices {
